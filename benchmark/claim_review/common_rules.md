@@ -93,7 +93,16 @@ you rewrite `notes`.
   - Do not generalise a "within X eV" statement beyond the cases the paper
     gives.
 - **electronic_structure_description**: in the structured format CLAUDE.md
-  defines.
+  defines. After apply, a tool moves its numeric entries into `properties`
+  by reading only the label, so label every `E()` with the state as the
+  paper names it (`E(S1 1B2 pi-pi*)`, `E(4T2g)`, `E(KD2)`), mark
+  `adiabatic`, `emission` or `K-edge` when the paper does, put
+  reaction-surface points in `barrier()` or `gap()` rather than `E()`, name
+  the quantity first in `param()` (`param(J)`, `param(10Dq)`), and write one
+  plain number per entry with no converted value in parentheses. The rows
+  you receive already show every moved entry back in this field; keep or
+  correct them here, and never write those keys in `properties_add`. See
+  the `properties` bullet in CLAUDE.md.
 - **notes** holds only caveats a chemist needs. Never write extraction
   narration, file or SI availability, checksums, or history.
 - **system_class** is one of `atom`, `molecule`, `cluster-model` or

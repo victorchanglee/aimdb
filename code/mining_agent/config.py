@@ -153,7 +153,8 @@ LITERATURE_COLUMNS = [
 #
 #     Eexc Eadia Eem Ecore f EKD EST Espin ESO Ea De D0 BDE re we wexe Be
 #     IE EA J 2J 10Dq RacahB RacahC zeta   state energies and spectroscopic
-#                constants, DERIVED from electronic_structure_description by
+#                constants, MOVED here verbatim (printed unit) from
+#                electronic_structure_description by
 #                tools/tools_state_properties.py, which owns them outright
 #
 # The key list is open: a new quantity is a new key, not a new column. Keep it

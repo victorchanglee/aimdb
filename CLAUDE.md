@@ -510,31 +510,93 @@ PDFs that were added by hand and aren't in the index).
      axes, g1/g2/g3 in the paper's order otherwise, as for the ground
      doublet. A review writes them in the row's `properties_add` field
      (entries in the same format), which the apply tool appends to
-     `properties`. Ligand-field and other fitted parameters with no
-     `properties` key (AILFT B, C, zeta; AOM; J) stay here as `param(...)`.
-     **The state-energy keys in `properties` are derived from this field**
-     (2026-12-14, user request to cover the corpus's common properties
-     beyond ZFS). `code/tools/tools_state_properties.py --apply` reads the
-     `E()`, `gap()`, `barrier()`, `param()` and `f()` entries and writes
-     `Eexc`, `Eadia`, `Eem`, `Ecore`, `f`, `EKD`, `EST`, `Espin`, `ESO`,
-     `Ea`, `De`/`D0`/`BDE`, `re`/`we`/`wexe`/`Be`, `IE`/`EA`, `J`/`2J`,
-     `10Dq`/`RacahB`/`RacahC` and `zeta`, one canonical unit each (eV for
-     state energies, cm-1 for KD, SO, J and ligand-field values, Angstrom
-     for re). Every run deletes and rewrites all of them, so this field
-     stays the only source: never write these keys in `properties_add`,
-     which refuses them; write the entry here instead. **The label decides
-     whether a value gets there**, so label states the way the paper does
-     (`E(S1 1B2 pi-pi*)`, `gap(T1-S1)`, `param(J)`), and an `E()` whose
-     label names a geometry or a path point (TS, MECI, min, products) is
-     treated as a surface energy, not an excitation. J is stored as printed
-     under its own Hamiltonian convention, which the key does not normalise.
-     The first run (2026-12-14) wrote 78,652 entries to 10,416 rows.
+     `properties`. Most other numeric entries here (`E()`, `gap()`,
+     `barrier()`, `param()`, `f()`) are then **moved** to `properties` by a
+     tool: see the `properties` bullet below, and label entries so the move
+     can be made.
      A conversion that empties this field or drops a number is wrong
      (pilot of 2026-11-06: 438 numbers in 35 papers were lost that way). Results at intermediate or check spaces go in
      `active_space_protocol` with their step, not here. SOC-corrected vs
      SOC-free matters (`soc_included` flag: `yes` when stated, otherwise
      empty — the bare `no` used until 2026-08-20 was emptied database-wide,
      as was `ss_included` `no`).
+   - `properties`: **the filterable numbers, and the field the site's
+     property chips read.** One packed field, entries
+     `KEY[METHOD]@STATE=VALUE UNIT calc|exp` separated by `; `. It has two
+     halves, written two different ways:
+
+     | | keys | written by | unit |
+     |---|---|---|---|
+     | magnetic | D, E/D, E, gx/gy/gz, gperp, giso, g1/g2/g3, Ueff, A, B(k,q) | you (or a review's `properties_add`), plus `tools_properties.py --fill-only` | canonical (cm-1) |
+     | state energies and constants | Eexc, Eadia, Eem, Ecore, f, EKD, EST, Espin, ESO, Ea, De, D0, BDE, re, we, wexe, Be, IE, EA, J, 2J, 10Dq, RacahB, RacahC, zeta | `code/tools/tools_state_properties.py --apply`, never by hand | as printed |
+
+     The second half (2026-12-14, user request to cover the corpus's common
+     properties beyond ZFS) is **moved, not copied** (user ruling the same
+     day, "clean the duplicate information"). You write the entry in
+     `electronic_structure_description` as usual; the tool classifies it by
+     its label, and if it can store it losslessly it removes it from there
+     and appends it here verbatim: `E(S1 1B2 pi-pi*)=33770 cm-1 calc
+     MS-CASPT2` becomes `Eexc[MS-CASPT2]@S1 1B2 pi-pi*=33770 cm-1 calc`.
+     Label, value, printed unit and the method text after the source are all
+     kept, and the tool refuses any move whose entry does not come back out
+     character for character. The site shows the key's common unit beside
+     the printed one (eV for state energies, barriers, dissociation, IE and
+     EA; cm-1 for KD, SO, J and ligand-field values; Angstrom for re); a
+     consumer sorting the CSV converts with `tools_state_properties.canonical()`.
+
+     Consequences worth knowing:
+     - **`electronic_structure_description` no longer holds every number.**
+       To read a row's whole state description, use
+       `tools_state_properties.inflate(row)`, which writes the moved entries
+       back. Claim-review `prepare` does exactly that, so review agents see
+       the full text, and apply does not carry these keys over: the reviewed
+       text holds them, and the post-apply run moves them out again.
+     - **Entries that cannot move stay where they are**, unfilterable: a
+       value with a printed conversion aside (`13351 cm-1 (1.655 eV)`), a
+       thousands comma, exponent notation, a range, list, ± or `~`, a label
+       or method holding `=`, `;`, `@` or brackets, or an unclassifiable
+       label. About 4,700 entries were left for storage reasons and some
+       50,000 for their labels on 2026-12-14.
+     - **Every run writes all moved entries back and classifies them again**,
+       so a rule change re-keys or returns them, and a run on unchanged data
+       changes nothing. `properties_add` refuses these keys; to change one,
+       edit its entry in a review (where it is visible again) or write it
+       back with `inflate()` first.
+     - 272 rows held nothing but movable numbers and now have an empty
+       `electronic_structure_description`. That is the moved layout, not a
+       lost field.
+
+     **So when writing `electronic_structure_description`, write for the
+     classifier too.** The label alone decides whether a value becomes a
+     property, and the tool skips anything it cannot classify rather than
+     guess:
+     - name the state as the paper does, with its number or term symbol:
+       `E(S1 1B2 pi-pi*)`, `E(4T2g)`, `E(KD2)`, `E(b1Sigma+ Te)`; a bare
+       `E(state 3)` or `E(structure 2)` is unclassifiable;
+     - say `adiabatic`, `0-0`, `emission` or `K-edge` in the label when the
+       paper says so; an unmarked excitation is stored as vertical or
+       unspecified (`Eexc`);
+     - keep energies on a reaction surface out of `E()`: a TS, MECI,
+       minimum, intermediate or product is `barrier(<path>)` or
+       `gap(<A>-<B>)`, and an `E()` naming one is deliberately skipped;
+     - write a gap's two ends as states (`gap(T1-S1)`, `gap(HS-LS)`,
+       `gap(5T2g-1A1g)`, `gap(2P3/2-2P1/2)`) and the quantity name first in
+       `param()` (`param(J)`, `param(10Dq)`, `param(B)`, `param(zeta)`,
+       `param(we X2Sigma+)`, `param(re X2Sigma+)`);
+     - one plain number per entry, unit before the source, and no converted
+       value in parentheses: the site shows the conversion itself.
+
+     J is stored as printed under the paper's own Hamiltonian convention,
+     which no key normalises; a `2J` the paper prints is its own key.
+
+     **Run order after any change to rows** — `add-row`, a claim-review
+     apply, or a hand edit — from `code/`: `tools/tools_fill_element.py
+     --apply`, `tools/tools_properties.py --fill-only`,
+     `tools/tools_state_properties.py --apply`. A row added without the last
+     step keeps its numbers only as text and is missing from every
+     state-energy chip on the site. `tools_properties.py --apply` and
+     `tools_normalize_properties.py` both leave the moved keys untouched.
+     The move of 2026-12-14 took 79,608 entries from 10,267 rows.
    - `Other`: **what the active space did to the answer.** A separate
      column from the one above — do not fold them together. This is where
      the *methodological* finding goes: how the choice of active space,

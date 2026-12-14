@@ -143,6 +143,17 @@ def paper_files(key, idx_row):
 
 
 # ---------------------------------------------------------------- prepare
+def review_view(r):
+    """A row's content columns as a review sees them. Entries that
+    tools_state_properties.py moved into `properties` are written back into
+    electronic_structure_description, so the agents judge the paper's whole
+    state description; apply does not carry those keys, and the post-apply
+    run of that tool moves them out of the reviewed text again."""
+    if "properties" in r:
+        r = dict(r, electronic_structure_description=_state_props.inflate(r))
+    return {c: r.get(c, "") for c in CONTENT if r.get(c, "") not in ("", None)}
+
+
 def cmd_prepare(a):
     _, rows = read_db()
     idx = {r["key"]: r for r in index.load()}
@@ -169,9 +180,9 @@ def cmd_prepare(a):
         cur = supplied.get(k, by.get(k, []))
         p = {"key": k, "doi": (by[k][0]["reference_doi"] if by.get(k) else ir.get("doi", "")),
              "title": ir.get("title", ""), **paper_files(k, ir),
-             "rows": [{c: r.get(c, "") for c in CONTENT if r.get(c, "") not in ("", None)} for r in cur]}
+             "rows": [review_view(r) for r in cur]}
         if supplied and by.get(k):
-            p["previous_rows"] = [{c: r.get(c, "") for c in CONTENT if r.get(c, "")} for r in by[k]]
+            p["previous_rows"] = [review_view(r) for r in by[k]]
         if k in extra:
             p["instructions"] = extra[k]
         papers.append(p)
@@ -278,6 +289,10 @@ def validate(r):
             _props.parse(r["properties_add"])
         except ValueError as e:
             errs.append(f"properties_add: {e}")
+        # parse() alone let 2,475 unitless D, E, Ueff and B(k,q) values in
+        # (fixed 2026-12-14): the strict check also tests the unit, refuses
+        # exponent notation and refuses the keys tools_state_properties owns
+        errs += [f"properties_add: {p}: {why}" for p, why in _props.check_field(r["properties_add"])]
     if extra:
         errs.append(f"unknown columns {sorted(extra)}")
     for c in ("active_space_nel", "active_space_norb"):
@@ -425,9 +440,10 @@ def cmd_apply(a):
             # properties the review adds (e.g. excited-state g tensors, keyed gz@KD2):
             # appended, never replacing what the old row carried
             have = [e.strip() for e in row["properties"].split(";") if e.strip()]
-            # keys derived from electronic_structure_description are not
-            # carried: the old row's E() entries are gone, and
-            # tools_state_properties.py --apply rebuilds them from the new ones
+            # keys moved out of electronic_structure_description are not
+            # carried: prepare wrote them back into the text under review, so
+            # the reviewed rows hold them, and tools_state_properties.py
+            # --apply moves them out again
             have = [e for e in have if not _state_props.is_derived(e.split("=", 1)[0])]
             have = [e for e in have if list(_props.parse(e))[0] not in retag.get(i, set())]
             known = _props.parse("; ".join(have))

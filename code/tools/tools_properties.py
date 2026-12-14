@@ -818,7 +818,7 @@ def _derived_keys():
     return tools_state_properties.DERIVED
 
 
-def check_field(field):
+def check_field(field, skip_derived=False):
     """Strict check of a packed properties field, for writers (review agents).
 
     Returns a list of (entry, reason). Accepted: KEY[method]@state=VALUE[ UNIT]
@@ -829,6 +829,8 @@ def check_field(field):
     """
     errs = []
     for part in [p.strip() for p in (field or "").split(";") if p.strip()]:
+        if skip_derived and base_key(part.split("=", 1)[0]) in _derived_keys():
+            continue
         m = re.match(r"^(.+?)=([-+]?\d+(?:\.\d+)?)(?:\s+(\S+))?\s+(calc|exp)$", part)
         if not m:
             errs.append((part, "not KEY=NUMBER[ UNIT] calc|exp (no uncertainty, range or note)"))
@@ -843,9 +845,10 @@ def check_field(field):
         elif base in KEYS:
             want = KEYS[base]
         elif base in _derived_keys():
-            errs.append((part, f"{base!r} is derived from electronic_structure_description "
-                               "by tools_state_properties.py: write the E()/gap()/"
-                               "barrier()/param()/f() entry there instead"))
+            if not skip_derived:
+                errs.append((part, f"{base!r} is moved here from electronic_structure_description "
+                                   "by tools_state_properties.py: write the E()/gap()/"
+                                   "barrier()/param()/f() entry there instead"))
             continue
         else:
             errs.append((part, f"unknown key {base!r} (keys: {', '.join(KEYS)}, B(k,q))"))
@@ -1282,7 +1285,13 @@ def main(argv=None):
         else:
             # Reset before writing, never merge: a value this run no longer
             # extracts must disappear, or the file stops reflecting the rules.
-            r[COLUMN] = packed
+            # The state-energy keys are not this tool's: tools_state_properties
+            # moved them here from electronic_structure_description and they
+            # exist nowhere else, so they are kept verbatim.
+            moved = [p.strip() for p in r[COLUMN].split(";")
+                     if p.strip() and p.strip().split("=", 1)[0].split("[", 1)[0]
+                     .split("@", 1)[0] in _derived_keys()]
+            r[COLUMN] = "; ".join(([packed] if packed else []) + moved)
             if packed:
                 written += 1
     tmp = DB.with_suffix(".csv.tmp")

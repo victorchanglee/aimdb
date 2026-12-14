@@ -1,5 +1,5 @@
-"""Derive state-energy and spectroscopic keys in `properties` from the
-structured entries of `electronic_structure_description`.
+"""Move state-energy and spectroscopic entries from
+`electronic_structure_description` into `properties`.
 
 `properties` began as the magnetic observables (D, E/D, g, Ueff, A, B(k,q)),
 which tools_properties.py lifts from prose. The other quantities this corpus
@@ -12,19 +12,22 @@ exchange couplings, ligand-field parameters -- were already being written in
 readable but not filterable: 38k of the E() values are in eV, 20k in cm-1,
 15k in kcal/mol, and nothing says which of them are excitations.
 
-This tool reads those entries, classifies each by its label, converts it to
-one canonical unit per key, and writes it to `properties` as
-`KEY[METHOD]@STATE=VALUE UNIT SOURCE`, the grammar the magnetic keys use.
+This tool classifies each entry by its label and MOVES it (user ruling
+2026-12-14: a first version that copied them left every value stored twice):
 
-**`electronic_structure_description` stays the source.** The keys below are
-DERIVED: every run deletes all of them from every row and writes them again,
-so a value can never drift from the entry it came from, and a review that
-changes an E() entry changes the property on the next run. Review agents
-therefore never write these keys in `properties_add`; they write the E(),
-gap(), barrier() or param() entry, and this tool does the rest. The magnetic
-keys are not touched.
+    E(S1 1B2 pi-pi*)=33770 cm-1 calc MS-CASPT2
+      -> Eexc[MS-CASPT2]@S1 1B2 pi-pi*=33770 cm-1 calc
 
-Keys and canonical units:
+The label, the printed value and unit, and the method text after the source
+are kept verbatim, and an entry moves only if to_entry() rebuilds it character
+for character, so moving loses nothing. The key's common unit (below) is not
+stored; canonical() and the site compute it. inflate() writes the moved
+entries back, which is what claim-review `prepare` shows the agents, and
+every --apply starts from the inflated text, so a rule change re-keys or
+returns entries and a run on unchanged data is a no-op. The magnetic keys
+are never touched.
+
+Keys and their common units:
 
     Eexc    vertical or unspecified excitation energy        eV
     Eadia   adiabatic excitation (label says adiabatic,
@@ -47,11 +50,8 @@ Keys and canonical units:
     10Dq RacahB RacahC  ligand-field parameters               cm-1
     zeta    one-electron spin-orbit coupling constant         cm-1
 
-The label becomes the state tag (`Eexc[MS-CASPT2]@S1_1B2`): spaces become
-underscores and the characters the grammar forbids are dropped, nothing is
-reworded. The method tag is the first word after the source.
-
-What is refused, because a wrong number is worse than a missing one:
+What stays in electronic_structure_description, because a wrong number is
+worse than a missing one:
   * a value with an uncertainty, a range, an approximation sign or a list;
   * an E() whose label names a geometry or a reaction-path point (TS, MECI,
     CI, minimum, intermediate, product, scan) -- a relative energy on a
@@ -60,8 +60,10 @@ What is refused, because a wrong number is worse than a missing one:
   * zero (the reference state) and, for excitations, negative values;
   * a barrier in a magnetic context (that is Ueff, a magnetic key);
   * anything whose label the rules below do not recognise.
-  * two values for the same key, state, method and source in one row: the
-    row offers no single number, so neither is written.
+  * two entries that would become the same key, state, method and source;
+  * an entry that cannot be stored verbatim: a printed conversion aside, a
+    thousands comma, exponent notation, or `=`, `;`, `@` or brackets in its
+    label or method text.
 
 Usage, from code/:
     .venv/bin/python tools/tools_state_properties.py --dry-run
@@ -175,7 +177,7 @@ NUMBERED_ROOT = re.compile(r"^(?:state|root|doublet|quartet|sextet|octet|singlet
 EXC_WORD = re.compile(r"->|→|pi-?pi\*|n-?pi\*|pipi\*|npi\*|\bpi\*|sigma\*|d-?d\b|\b[ML]{2}CT\b|"
                       r"\bLLCT\b|\bCT\b|Rydberg|excit|absorption|band|vertical|\bVEE\b|"
                       r"transition|\bMC\b|f-?f\b|f-?d\b|4f\d?5d|Q-?band|Soret", re.I)
-ADIA = re.compile(r"adiabatic|\badia\b|0-0|\bAEE\b|\bT[e0]\b", re.I)
+ADIA = re.compile(r"adiabatic|\badiab?\b|0-0|\bAEE\b|\bT[e0]\b", re.I)
 EMIS = re.compile(r"emission|fluoresc|phosphoresc|\bem\b|\bEem\b", re.I)
 CORE = re.compile(r"K-?edge|L-?edge|L[23]-?edge|pre-?edge|\bcore\b|1s\s*(?:->|→)|2p\s*(?:->|→)|XAS|RIXS|XES", re.I)
 KD = re.compile(r"\bKD\s?\d+|Kramers", re.I)
@@ -320,10 +322,105 @@ def convert(key, value, unit):
     return e if want == EV else e * 8065.54429
 
 
-def derive(row):
-    """{(key, source): (value, unit)} and a list of refusal reasons."""
-    found = defaultdict(set)
-    refused = []
+def classify(kind, label, value, unit):
+    """(key, None) for an entry this tool owns, or (None, refusal reason)."""
+    if kind == "f":
+        if not 0 <= value <= 10:
+            return None, "f outside 0..10"
+        return ("f", None) if not unit else (None, "unit on an oscillator strength")
+    if kind == "E":
+        key = classify_E(label, unit, value)
+    elif kind == "gap":
+        key = classify_gap(label)
+    elif kind == "barrier":
+        key = None if MAGNETIC.search(label) or unit in ("k",) else "Ea"
+    else:
+        key = param_key(label)
+        if key == "Dq":
+            # stored as printed would put a Dq under the 10Dq key
+            return None, "Dq is not 10Dq"
+        if key in ("J", "2J") and not unit:
+            unit = "cm-1"
+    if key is None:
+        return None, "%s label not classified" % kind
+    if unit in ("eh", "ha", "hartree", "au", "a.u.") and abs(value) * 27.2 > 50:
+        return None, "total energy in hartree"
+    v = convert(key, value, unit)
+    if isinstance(v, str):
+        return None, v
+    if key in ("Eexc", "Eadia", "Eem", "Ecore", "EKD", "IE", "EA", "De", "D0", "BDE", "Ea") and v <= 0:
+        return None, "%s not positive" % key
+    if v == 0 and key not in ("J", "2J"):
+        return None, "zero"
+    lo_hi = PARAM_CAPS.get(key)
+    if lo_hi and not lo_hi[0] <= v <= lo_hi[1]:
+        return None, "%s = %g outside %s" % (key, v, lo_hi)
+    if key in ("Eexc", "Eadia", "Eem", "Espin", "EST", "IE", "EA") and abs(v) > 60:
+        return None, "%s above 60 eV" % key
+    if key == "Ecore" and not 40 <= v <= 20000:
+        # a "2p->t2g" at 7 eV is a ligand-to-metal charge transfer, and a
+        # few eV labelled 1s-> is a valence model; neither is a core edge
+        return None, "Ecore outside 40 eV..20 keV"
+    return key, None
+
+
+# The ESD entry type a key is written back as. A key reached from more than
+# one type (De from E() and from param()) takes the commoner one; an entry of
+# the other type does not round-trip and so is not moved.
+KIND_OF = {k: "E" for k in ("Eexc", "Eadia", "Eem", "Ecore", "EKD", "IE", "EA", "BDE")}
+KIND_OF.update({k: "gap" for k in ("EST", "Espin", "ESO")})
+KIND_OF.update({k: "param" for k in ("De", "D0", "re", "we", "wexe", "Be", "J", "2J",
+                                     "10Dq", "RacahB", "RacahC", "zeta")})
+KIND_OF.update({"f": "f", "Ea": "barrier"})
+# A param() whose label is exactly the quantity's name needs no state tag.
+PARAM_NAME = {"RacahB": "B", "RacahC": "C", "J": "J", "2J": "2J", "zeta": "zeta",
+              "10Dq": "10Dq", "re": "re", "we": "we", "wexe": "wexe", "Be": "Be",
+              "De": "De", "D0": "D0"}
+# What a moved entry may contain: no character the packed grammar reserves.
+PLAIN = re.compile(r"^[^=;@\[\]]*$")
+REST = re.compile(r"^([-+]?\d+(?:\.\d+)?)(?: ([^\s(]+))? (calc|exp)(?: (.+))?$")
+
+
+def kind_of(key, label):
+    if key == "Espin" and SPIN_ONLY.match(label.strip()):
+        return "E"
+    return KIND_OF[key]
+
+
+def to_property(key, label, value, unit, src, tail):
+    name = key + ("[%s]" % tail if tail else "")
+    if not (KIND_OF[key] == "param" and label == PARAM_NAME.get(key)):
+        name += "@" + label
+    return "%s=%s%s %s" % (name, value, " " + unit if unit else "", src)
+
+
+PROP = re.compile(r"^(?P<key>[^\[@=]+)(?:\[(?P<tail>[^\]]*)\])?(?:@(?P<label>[^=]*))?"
+                  r"=(?P<value>[-+]?\d+(?:\.\d+)?)(?: (?P<unit>\S+))? (?P<src>calc|exp)$")
+
+
+def to_entry(prop):
+    """The electronic_structure_description entry a moved property came from."""
+    m = PROP.match(prop.strip())
+    if not m or m["key"] not in DERIVED:
+        return None
+    key = m["key"]
+    label = m["label"] if m["label"] is not None else PARAM_NAME.get(key, key)
+    return "%s(%s)=%s%s %s%s" % (kind_of(key, label), label, m["value"],
+                                 " " + m["unit"] if m["unit"] else "", m["src"],
+                                 " " + m["tail"] if m["tail"] else "")
+
+
+def moves(row):
+    """[(esd_entry, property_entry)] for every entry this row can give up, and
+    the refusal reasons for the rest.
+
+    An entry moves only if it classifies, passes every guard, and comes back
+    out of to_entry() as exactly the text it went in as -- so nothing the paper
+    printed (unit, method, qualifier, label) is lost by moving it, and
+    prepare can show a review exactly what was there. Two entries that would
+    become the same key, method, state and source both stay.
+    """
+    out, refused = [], []
     for entry in split_entries(row.get(ESD) or ""):
         m = ENTRY.match(entry)
         if not m:
@@ -333,114 +430,61 @@ def derive(row):
         if isinstance(pv, str):
             refused.append(pv)
             continue
-        value, unit, src, method = pv
-        state = sanitize(label)
-        if kind == "f":
-            key = "f"
-            if not 0 <= value <= 10:
-                refused.append("f outside 0..10")
-                continue
-            unit = ""
-        elif kind == "E":
-            key = classify_E(label, unit, value)
-        elif kind == "gap":
-            key = classify_gap(label)
-        elif kind == "barrier":
-            key = None if MAGNETIC.search(label) or unit in ("k",) else "Ea"
-        else:
-            key = param_key(label)
-            if key:
-                state = state_of(label, STEMS[key])
-            if key == "Dq":
-                key, value = "10Dq", value * 10
-            if key in ("J", "2J") and not unit:
-                unit = "cm-1"
+        value, unit, src, _ = pv
+        key, why = classify(kind, label, value, unit)
         if key is None:
-            refused.append("%s label not classified" % kind)
+            refused.append(why)
             continue
-        if unit in ("eh", "ha", "hartree", "au", "a.u.") and abs(value) * 27.2 > 50:
-            refused.append("total energy in hartree")
+        r = REST.match(rest)
+        if not r or not PLAIN.match(label) or not PLAIN.match(r.group(4) or ""):
+            refused.append("not storable verbatim (printed aside, separator or "
+                           "reserved character)")
             continue
-        v = convert(key, value, unit)
-        if isinstance(v, str):
-            refused.append(v)
+        prop = to_property(key, label, r.group(1), r.group(2) or "", r.group(3),
+                           r.group(4) or "")
+        if to_entry(prop) != entry:
+            refused.append("stored as %s() but written as %s()" % (kind_of(key, label), kind))
             continue
-        if key in ("Eexc", "Eadia", "Eem", "Ecore", "EKD", "IE", "EA", "De", "D0", "BDE", "Ea") and v <= 0:
-            refused.append("%s not positive" % key)
-            continue
-        if v == 0 and key not in ("J", "2J"):
-            refused.append("zero")
-            continue
-        lo_hi = PARAM_CAPS.get(key)
-        if lo_hi and not lo_hi[0] <= v <= lo_hi[1]:
-            refused.append("%s = %g outside %s" % (key, v, lo_hi))
-            continue
-        if key in ("Eexc", "Eadia", "Eem", "Espin", "EST", "IE", "EA") and abs(v) > 60:
-            refused.append("%s above 60 eV" % key)
-            continue
-        if key == "Ecore" and not 40 <= v <= 20000:
-            # a "2p->t2g" at 7 eV is a ligand-to-metal charge transfer, and a
-            # few eV labelled 1s-> is a valence model; neither is a core edge
-            refused.append("Ecore outside 40 eV..20 keV")
-            continue
-        name = key + ("[%s]" % method if method and src == "calc" else "")
-        if key in ("f",) or state:
-            name += "@" + state if state else ""
-        if not state and key in ("Eexc", "Eadia", "Eem", "Ecore", "EKD", "Ea", "EST", "Espin", "ESO"):
-            refused.append("%s has no state label" % key)
-            continue
-        found[(name, src)].add(num(v, key))
-    out = {}
-    for (name, src), vals in found.items():
-        if len(vals) > 1:
-            refused.append("two values for one key")
-            continue
-        out[(name, src)] = vals.pop()
-    return out, refused
+        out.append((entry, prop))
+    seen = Counter(tp.parse(p).popitem()[0] for _, p in out)
+    kept = [(e, p) for e, p in out if seen[tp.parse(p).popitem()[0]] == 1]
+    refused += ["two entries would share one key"] * (len(out) - len(kept))
+    return kept, refused
 
 
 def is_derived(key):
     return tp.base_key(key) in DERIVED
 
 
-def num(v, key):
-    """A converted value as plain decimal text, never exponent notation.
-
-    The site and tools_properties.parse() read `-?digits[.digits]` only, so
-    5.8e-7 would be read as 5.8 with a unit of "e-7". Energies keep 4
-    decimals in eV (0.1 meV), lengths 4 in Angstrom, cm-1 values 2; an
-    oscillator strength keeps 4 significant figures however small it is.
-    """
-    if DERIVED[key] == NONE:
-        text = "%.4g" % v
-        if "e" in text:
-            text = "%.12f" % float(text)
-    else:
-        text = "%.*f" % ({EV: 4, ANG: 4}.get(DERIVED[key], 2), v)
-    text = text.rstrip("0").rstrip(".") if "." in text else text
-    return "0" if text in ("-0", "") else text
+def inflate(row):
+    """The row's electronic_structure_description with its moved entries
+    written back, for a claim review. Agents see the paper's whole state
+    description; apply drops these keys and the next --apply moves them again."""
+    back = [to_entry(p.strip()) for p in (row.get(tp.COLUMN) or "").split(";")
+            if p.strip() and is_derived(p.strip().split("=", 1)[0])]
+    back = [b for b in back if b]
+    text = (row.get(ESD) or "").strip()
+    return "; ".join(([text] if text else []) + back)
 
 
-def entry(name, src, value):
-    unit = DERIVED[tp.base_key(name)]
-    return "%s=%s%s %s" % (name, value, " " + unit if unit else "", src)
+def canonical(prop):
+    """(value in the key's canonical unit, unit) for a moved property, or None."""
+    m = PROP.match(prop.strip())
+    if not m or m["key"] not in DERIVED:
+        return None
+    key = m["key"]
+    unit = norm_unit(m["unit"])
+    if key in ("J", "2J") and not unit:
+        unit = "cm-1"
+    v = convert(key, float(m["value"]), unit)
+    return None if isinstance(v, str) else (v, DERIVED[key])
 
 
-def merged(row, derived):
-    """The row's properties with every derived key replaced by `derived`.
-
-    Existing entries are kept as their original text, not re-serialised:
-    tools_properties.fmt() prints with %g, which would round a hand-written
-    gz=17.89471 to 17.8947 and turn 3.82e-06 into something parse() misreads.
-    Derived entries follow, in key order.
-    """
+def without_moved(row):
+    """The row's properties minus every key this tool owns."""
     keep = [p.strip() for p in (row.get(tp.COLUMN) or "").split(";")
             if p.strip() and not is_derived(p.strip().split("=", 1)[0])]
-    order = {k: i for i, k in enumerate(ORDER)}
-    new = [entry(n, s, v) for (n, s), v in sorted(
-        derived.items(), key=lambda kv: (order[tp.base_key(kv[0][0])], kv[0][0],
-                                         tp.SOURCE_ORDER.index(kv[0][1])))]
-    return "; ".join(keep + new)
+    return "; ".join(keep)
 
 
 def main(argv=None):
@@ -448,7 +492,8 @@ def main(argv=None):
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     mode = ap.add_mutually_exclusive_group(required=True)
     mode.add_argument("--dry-run", action="store_true")
-    mode.add_argument("--apply", action="store_true")
+    mode.add_argument("--apply", action="store_true",
+                      help="move every movable entry into properties")
     mode.add_argument("--sample", type=int, metavar="N")
     ap.add_argument("--key", help="with --sample, only entries of this key")
     ap.add_argument("--seed", type=int, default=0)
@@ -460,46 +505,59 @@ def main(argv=None):
         fields = reader.fieldnames
         rows = list(reader)
 
-    results = [(r, *derive(r)) for r in rows]
+    # Every run starts from the whole state description: entries moved by an
+    # earlier run are written back and classified again, so a change to the
+    # rules re-keys or returns them, and a run on unchanged data is a no-op.
+    before = {id(r): (r[ESD], r.get(tp.COLUMN) or "") for r in rows}
+    for r in rows:
+        r[ESD] = inflate(r)
+        r[tp.COLUMN] = without_moved(r)
+    results = [(r, *moves(r)) for r in rows]
     if args.sample:
-        pool = [(r, k, v) for r, d, _ in results for k, v in d.items()
-                if not args.key or tp.base_key(k[0]) == args.key]
-        for r, k, v in random.Random(args.seed).sample(pool, min(args.sample, len(pool))):
-            print("%-16s %s" % (r["entry_id"], entry(k[0], k[1], v)))
+        pool = [(r, e, p) for r, mv, _ in results for e, p in mv
+                if not args.key or tp.base_key(p.split("=", 1)[0]) == args.key]
+        for r, e, p in random.Random(args.seed).sample(pool, min(args.sample, len(pool))):
+            print("%-16s %s\n%16s -> %s" % (r["entry_id"], e, "", p))
         return 0
 
-    keys = Counter()
-    papers = defaultdict(set)
-    for r, d, _ in results:
-        for k in d:
-            keys[tp.base_key(k[0])] += 1
-            papers[tp.base_key(k[0])].add(r["reference_doi"])
+    keys, papers = Counter(), defaultdict(set)
+    for r, mv, _ in results:
+        for _, p in mv:
+            k = tp.base_key(p.split("=", 1)[0])
+            keys[k] += 1
+            papers[k].add(r["reference_doi"])
     reasons = Counter(x for _, _, rs in results for x in rs)
-    rows_with = sum(1 for _, d, _ in results if d)
-    print("%d rows; %d carry at least one derived key" % (len(rows), rows_with))
+    print("%d rows; %d give up at least one entry, %d entries in all"
+          % (len(rows), sum(1 for _, mv, _ in results if mv), sum(keys.values())))
     for k in ORDER:
         if keys[k]:
             print("   %-7s %6d entries  %5d papers" % (k, keys[k], len(papers[k])))
-    print("\nrefused:")
+    print("\nleft in electronic_structure_description:")
     for reason, n in reasons.most_common(15):
         print("   %6d  %s" % (n, reason))
     if args.dry_run:
         print("\ndry run - nothing written")
         return 0
 
-    changed = 0
-    for r, d, _ in results:
-        new = merged(r, d)
-        if new != (r.get(tp.COLUMN) or ""):
-            r[tp.COLUMN] = new
-            changed += 1
+    emptied = 0
+    for r, mv, _ in results:
+        if not mv:
+            continue
+        gone = {e for e, _ in mv}
+        left = [e for e in split_entries(r[ESD]) if e not in gone]
+        r[ESD] = "; ".join(left)
+        emptied += not left
+        props = [p.strip() for p in (r.get(tp.COLUMN) or "").split(";") if p.strip()]
+        r[tp.COLUMN] = "; ".join(props + [p for _, p in mv])
+    changed = sum(1 for r in rows if (r[ESD], r.get(tp.COLUMN) or "") != before[id(r)])
     tmp = DB.with_suffix(".csv.tmp")
     with tmp.open("w", newline="", encoding="utf-8") as fh:
         w = csv.DictWriter(fh, fieldnames=fields)
         w.writeheader()
         w.writerows(rows)
     os.replace(tmp, DB)
-    print("\nwrote %d rows (%d changed)" % (len(rows), changed))
+    print("\nwrote %d rows (%d changed, %d left with an empty "
+          "electronic_structure_description)" % (len(rows), changed, emptied))
     return 0
 
 

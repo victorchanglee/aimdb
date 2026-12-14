@@ -71,7 +71,10 @@ def norm_field(field):
     out, conv = [], []
     for part in [p.strip() for p in (field or "").split(";") if p.strip()]:
         m = ENTRY.match(part)
-        if not m:
+        # state-energy keys are verbatim copies of the paper's entries
+        # (tools_state_properties.py); normalising their labels would lose text
+        if not m or tp.check_field(part, skip_derived=True) == [] and \
+                tp.base_key(m["key"]) in tp._derived_keys():
             out.append(part)
             continue
         key, val, unit, src = norm_key(m["key"]), m["val"], m["unit"] or "", m["src"]
@@ -99,7 +102,7 @@ def main(argv=None):
     changed = left = 0
     for r in rows:
         old = r.get(col, "") or ""
-        if not old or not tp.check_field(old):
+        if not old or not tp.check_field(old, skip_derived=a.db):
             continue
         new, conv = norm_field(old)
         if new != old:
@@ -108,7 +111,7 @@ def main(argv=None):
             if conv:
                 note = "properties: " + "; ".join(conv) + " (unit conversion)"
                 r["notes"] = (r["notes"] + "; " if r.get("notes") else "") + note
-        rest = tp.check_field(new)
+        rest = tp.check_field(new, skip_derived=a.db)
         if rest:
             left += 1
             print(f"{r['entry_id']}: still failing {rest[:3]}")

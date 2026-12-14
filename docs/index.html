@@ -320,6 +320,7 @@
 .propline{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
 .propkey{min-width:10.5em;color:var(--muted)}
 .propval{font-variant-numeric:tabular-nums;font-weight:600}
+.propconv{opacity:.65;font-weight:normal}
 .propsrc{font-size:11px;padding:1px 6px;border-radius:9px;border:1px solid var(--border);background:var(--chip)}
 .propsrc.calc{color:var(--accent)}
 .propsrc.exp{color:var(--warn)}
@@ -815,9 +816,9 @@ them. The full text is available as <code>LICENSE</code> in the repository root.
           Kramers-doublet energies, spin–orbit splittings, exchange couplings, ligand-field
           parameters, reaction barriers, dissociation energies, spectroscopic constants,
           ionization energies and electron affinities, each in one unit and tagged as
-          computational or experimental, with a filter for every family. They are read from
-          each entry's state description, so a value appears only where its label says
-          unambiguously what it is.</li>
+          computational or experimental, with a filter for every family. Each value is kept
+          exactly as the paper printed it, with its conversion to a common unit beside it,
+          and appears only where its label says unambiguously what it is.</li>
     </ul>
   </div>
 
@@ -925,7 +926,7 @@ them. The full text is available as <code>LICENSE</code> in the repository root.
 </div>
 </div><!-- /page -->
 
-<script src="data.js?v=e58f3083"></script>
+<script src="data.js?v=bc2639a7"></script>
 <script src="data_reproduced.js?v=7a51fe3e"></script>
 <script>
 // Two blobs, one dataset: database/aimdb_llm_reproduced.csv is published
@@ -1244,7 +1245,9 @@ function renderAllChips(){
 }
 
 function renderPropChips(){
-  $("#propChips").innerHTML = PROPS.map(p =>
+  // alphabetical by label, so a new family needs no thought about placement
+  $("#propChips").innerHTML = [...PROPS].sort((a, b) =>
+      a.label.localeCompare(b.label, "en", {sensitivity: "base"})).map(p =>
     `<span class="chip ${state.props.has(p.key)?'on':''}" data-prop="${esc(p.key)}">${esc(p.label)}${chipN(propCount[p.key])}</span>`
   ).join("");
   $("#clearProps").hidden = state.props.size===0;
@@ -1355,8 +1358,36 @@ function propName(k){
   const [base, state] = k.split("@");
   const m = /^(.+?)\[(.+)\]$/.exec(base);
   const name = m ? `${PROP_NAMES[m[1]]||m[1]} (${m[2]})` : (PROP_NAMES[base]||base);
-  // derived state labels store spaces as underscores; show them as spaces
-  return state ? `${name}, ${state.replace(/_/g, " ")}` : name;
+  return state ? `${name}, ${state}` : name;
+}
+// The state-energy keys hold the value exactly as the paper printed it, unit
+// included (tools_state_properties.py moves them verbatim), so each key's
+// common unit is shown beside it: "33770 cm-1 (4.187 eV)". Same factors as
+// the tool's TO_EV / TO_ANG.
+const CANON = {Eexc:"eV", Eadia:"eV", Eem:"eV", Ecore:"eV", EST:"eV", Espin:"eV", Ea:"eV",
+  De:"eV", D0:"eV", BDE:"eV", IE:"eV", EA:"eV", EKD:"cm-1", ESO:"cm-1", J:"cm-1", "2J":"cm-1",
+  "10Dq":"cm-1", RacahB:"cm-1", RacahC:"cm-1", zeta:"cm-1", we:"cm-1", wexe:"cm-1", Be:"cm-1",
+  re:"Angstrom"};
+const TO_EV = {"ev":1, "mev":1e-3, "cm-1":1/8065.54429, "kcal/mol":1/23.060548, "kj/mol":1/96.485332,
+  "eh":27.211386, "ha":27.211386, "hartree":27.211386, "au":27.211386, "a.u.":27.211386,
+  "k":1/11604.518, "mk":1e-3/11604.518};
+const TO_ANG = {"a":1, "angstrom":1, "\u00e5":1, "ang":1, "pm":0.01, "bohr":0.529177211, "a0":0.529177211, "nm":10};
+function canonical(key, v, unit){
+  const want = CANON[key.split("@")[0].replace(/\[.*\]$/, "")];
+  if(!want) return null;
+  let u = (unit||"").toLowerCase().replace(/\^/g, "").replace(/\u2212/g, "-");
+  u = {"kcal":"kcal/mol", "kj":"kj/mol", "cm\u22121":"cm-1"}[u] || u;
+  if(!u && want === "cm-1") return null;           // J printed without a unit
+  if(u === want.toLowerCase()) return null;
+  let x;
+  if(want === "Angstrom") x = TO_ANG[u] !== undefined ? v * TO_ANG[u] : null;
+  else {
+    const ev = u === "nm" ? (v > 0 ? 1239.84198 / v : null)
+             : (TO_EV[u] !== undefined ? v * TO_EV[u] : null);
+    x = ev === null ? null : (want === "eV" ? ev : ev * 8065.54429);
+  }
+  if(x === null) return null;
+  return {value: Number(x.toPrecision(5)), unit: want};
 }
 function propsHtml(r){
   const es = parseProps(r);
@@ -1364,7 +1395,7 @@ function propsHtml(r){
   const unit = u => u === "cm-1" ? " cm\u207b\u00b9" : u === "Angstrom" ? " \u00c5" : (u ? " " + esc(u) : "");
   return `<div class="proplist">` + es.map(e =>
     `<div class="propline"><span class="propkey">${esc(propName(e.key))}</span>` +
-    `<span class="propval">${esc(String(e.value))}${unit(e.unit)}</span>` +
+    `<span class="propval">${esc(String(e.value))}${unit(e.unit)}${(c => c ? ` <span class="propconv">(${esc(String(c.value))}${unit(c.unit)})</span>` : "")(canonical(e.key, e.value, e.unit))}</span>` +
     `<span class="propsrc ${e.source}">${e.source === "calc" ? "computational" : "experimental"}</span></div>`
   ).join("") + `</div>`;
 }
