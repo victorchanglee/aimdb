@@ -926,7 +926,7 @@ them. The full text is available as <code>LICENSE</code> in the repository root.
 </div>
 </div><!-- /page -->
 
-<script src="data.js?v=bc2639a7"></script>
+<script src="data.js?v=185da762"></script>
 <script src="data_reproduced.js?v=7a51fe3e"></script>
 <script>
 // Two blobs, one dataset: database/aimdb_llm_reproduced.csv is published
@@ -1161,13 +1161,37 @@ function renderYearInputs(){
 // carried a value. Parsing a self-describing field means the next observable
 // is a new key and a new chip here, with no schema change. Chips are OR-ed,
 // like the element and access facets.
-const PROP_RE = /^(.+?)=([-+]?\d+(?:\.\d+)?)\s*(.*?)\s*(calc|exp)$/;
+//
+// VALUE is kept as the paper printed it (2026-12-14): one number, or a range
+// "0.8-1", a bound "<5", an approximation "~0.2", an uncertainty "-64(4)" or
+// "10690 ± 120", or exponent notation "3.6e-3". Same grammar as VALUE in
+// code/tools/tools_properties.py; `value` is the central number, `text` the
+// printed form.
+const _N = "\\d+(?:\\.\\d+)?", _NE = _N + "(?:[eE][-+]?\\d+)?";
+const VALUE = "(?:[~\u2248<>\u2264\u2265]\\s?)?(?:" + _N + "(?:\\s?[-\u2013]\\s?|\\sto\\s)" + _N +
+  "|[-+]?" + _NE + "(?:\\(\\d+\\)|\\s?(?:\u00b1|\\+/-|\\+-)\\s?" + _NE + ")?)";
+const PROP_RE = new RegExp("^(.+?)=(" + VALUE + ")\\s*(.*?)\\s*(calc|exp)$");
+const VALUE_PARTS = new RegExp("^([~\u2248<>\u2264\u2265])?\\s?([-+]?" + _NE + ")" +
+  "(?:\\((\\d+)\\)|\\s?(?:\u00b1|\\+/-|\\+-)\\s?(" + _NE + ")|(?:\\s?[-\u2013]\\s?|\\sto\\s)(" + _N + "))?$");
+// {q, v, lo, hi, kind}: kind is "range", "pm" (an uncertainty) or "" for one number
+function valueBounds(text){
+  const m = VALUE_PARTS.exec(text.trim()); if(!m) return null;
+  const q = {"\u2248":"~", "\u2264":"<", "\u2265":">"}[m[1]] || m[1] || "";
+  const v = parseFloat(m[2]);
+  if(m[5] !== undefined){ const h = parseFloat(m[5]);
+    return {q, v:(v+h)/2, lo:Math.min(v,h), hi:Math.max(v,h), kind:"range"}; }
+  if(m[3] !== undefined){ const dec = (m[2].split(".")[1]||"").length;
+    const u = parseInt(m[3]) / Math.pow(10, dec); return {q, v, lo:v-u, hi:v+u, kind:"pm"}; }
+  if(m[4] !== undefined){ const u = parseFloat(m[4]); return {q, v, lo:v-u, hi:v+u, kind:"pm"}; }
+  return {q, v, lo:v, hi:v, kind:""};
+}
 function parseProps(r){
   const out = [];
   for(const part of (r.properties||"").split(";")){
     const t = part.trim(); if(!t) continue;
     const m = PROP_RE.exec(t); if(!m) continue;
-    out.push({key:m[1], value:parseFloat(m[2]), unit:m[3], source:m[4]});
+    const b = valueBounds(m[2]);
+    out.push({key:m[1], value:b ? b.v : parseFloat(m[2]), text:m[2], bounds:b, unit:m[3], source:m[4]});
   }
   return out;
 }
@@ -1372,22 +1396,36 @@ const TO_EV = {"ev":1, "mev":1e-3, "cm-1":1/8065.54429, "kcal/mol":1/23.060548, 
   "eh":27.211386, "ha":27.211386, "hartree":27.211386, "au":27.211386, "a.u.":27.211386,
   "k":1/11604.518, "mk":1e-3/11604.518};
 const TO_ANG = {"a":1, "angstrom":1, "\u00e5":1, "ang":1, "pm":0.01, "bohr":0.529177211, "a0":0.529177211, "nm":10};
-function canonical(key, v, unit){
-  const want = CANON[key.split("@")[0].replace(/\[.*\]$/, "")];
-  if(!want) return null;
-  let u = (unit||"").toLowerCase().replace(/\^/g, "").replace(/\u2212/g, "-");
-  u = {"kcal":"kcal/mol", "kj":"kj/mol", "cm\u22121":"cm-1"}[u] || u;
+// One number in the key's common unit, or null when there is nothing to convert.
+function convertOne(want, v, u){
+  if(want === "Angstrom") return TO_ANG[u] !== undefined ? v * TO_ANG[u] : null;
+  const ev = u === "nm" ? (v > 0 ? 1239.84198 / v : null)
+           : (TO_EV[u] !== undefined ? v * TO_EV[u] : null);
+  return ev === null ? null : (want === "eV" ? ev : ev * 8065.54429);
+}
+// The printed value restated in the key's common unit, keeping its form:
+// a range stays a range, an uncertainty stays a ± and ~ or < stays in front.
+function canonical(e){
+  const want = CANON[e.key.split("@")[0].replace(/\[.*\]$/, "")];
+  if(!want || !e.bounds) return null;
+  let u = (e.unit||"").toLowerCase().replace(/\^/g, "").replace(/\u2212/g, "-");
+  u = {"kcal":"kcal/mol", "kj":"kj/mol", "cm\u22121":"cm-1",
+       "kcal mol-1":"kcal/mol", "kcal mol1":"kcal/mol", "kj mol-1":"kj/mol", "kj mol1":"kj/mol"}[u] || u;
   if(!u && want === "cm-1") return null;           // J printed without a unit
   if(u === want.toLowerCase()) return null;
-  let x;
-  if(want === "Angstrom") x = TO_ANG[u] !== undefined ? v * TO_ANG[u] : null;
-  else {
-    const ev = u === "nm" ? (v > 0 ? 1239.84198 / v : null)
-             : (TO_EV[u] !== undefined ? v * TO_EV[u] : null);
-    x = ev === null ? null : (want === "eV" ? ev : ev * 8065.54429);
-  }
-  if(x === null) return null;
-  return {value: Number(x.toPrecision(5)), unit: want};
+  const b = e.bounds, f = x => Number(x.toPrecision(5));
+  const v = convertOne(want, b.v, u); if(v === null) return null;
+  let text;
+  if(b.kind === "range"){
+    const lo = convertOne(want, b.lo, u), hi = convertOne(want, b.hi, u);
+    text = `${f(Math.min(lo, hi))}\u2013${f(Math.max(lo, hi))}`;
+  } else if(b.kind === "pm"){
+    const lo = convertOne(want, b.lo, u), hi = convertOne(want, b.hi, u);
+    text = `${f(v)} \u00b1 ${Number((Math.abs(hi - lo) / 2).toPrecision(2))}`;
+  } else text = String(f(v));
+  // nm is inverse: "< 300 nm" is "> 4.13 eV"
+  const q = u === "nm" ? ({"<":">", ">":"<"}[b.q] || b.q) : b.q;
+  return {text: q + text, unit: want};
 }
 function propsHtml(r){
   const es = parseProps(r);
@@ -1395,7 +1433,7 @@ function propsHtml(r){
   const unit = u => u === "cm-1" ? " cm\u207b\u00b9" : u === "Angstrom" ? " \u00c5" : (u ? " " + esc(u) : "");
   return `<div class="proplist">` + es.map(e =>
     `<div class="propline"><span class="propkey">${esc(propName(e.key))}</span>` +
-    `<span class="propval">${esc(String(e.value))}${unit(e.unit)}${(c => c ? ` <span class="propconv">(${esc(String(c.value))}${unit(c.unit)})</span>` : "")(canonical(e.key, e.value, e.unit))}</span>` +
+    `<span class="propval">${esc(e.text)}${unit(e.unit)}${(c => c ? ` <span class="propconv">(${esc(c.text)}${unit(c.unit)})</span>` : "")(canonical(e))}</span>` +
     `<span class="propsrc ${e.source}">${e.source === "calc" ? "computational" : "experimental"}</span></div>`
   ).join("") + `</div>`;
 }

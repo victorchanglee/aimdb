@@ -99,7 +99,8 @@ you rewrite `notes`.
   `adiabatic`, `emission` or `K-edge` when the paper does, put
   reaction-surface points in `barrier()` or `gap()` rather than `E()`, name
   the quantity first in `param()` (`param(J)`, `param(10Dq)`), and write one
-  plain number per entry with no converted value in parentheses. The rows
+  value per entry as printed (a range, bound or uncertainty is fine, a list
+  is not) with no converted value in parentheses. The rows
   you receive already show every moved entry back in this field; keep or
   correct them here, and never write those keys in `properties_add`. See
   the `properties` bullet in CLAUDE.md.

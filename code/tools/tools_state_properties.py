@@ -52,7 +52,8 @@ Keys and their common units:
 
 What stays in electronic_structure_description, because a wrong number is
 worse than a missing one:
-  * a value with an uncertainty, a range, an approximation sign or a list;
+  * a list of values (8.52/8.48), or text inside the value -- a printed
+    range, bound, approximation or uncertainty is kept as printed;
   * an E() whose label names a geometry or a reaction-path point (TS, MECI,
     CI, minimum, intermediate, product, scan) -- a relative energy on a
     surface, not an excitation;
@@ -62,8 +63,8 @@ worse than a missing one:
   * anything whose label the rules below do not recognise.
   * two entries that would become the same key, state, method and source;
   * an entry that cannot be stored verbatim: a printed conversion aside, a
-    thousands comma, exponent notation, or `=`, `;`, `@` or brackets in its
-    label or method text.
+    thousands comma, or `=`, `;`, `@` or brackets in its label or method
+    text.
 
 Usage, from code/:
     .venv/bin/python tools/tools_state_properties.py --dry-run
@@ -118,32 +119,38 @@ def norm_unit(u):
     u = (u or "").strip().lower().replace("^", "").replace("−", "-")
     u = {"cm-1": "cm-1", "cm−1": "cm-1", "cm1": "cm-1", "1/cm": "cm-1",
          "kcal": "kcal/mol", "kcal/mole": "kcal/mol", "kj": "kj/mol",
+         "kcal mol-1": "kcal/mol", "kcal mol1": "kcal/mol",
+         "kj mol-1": "kj/mol", "kj mol1": "kj/mol",
          "e_h": "eh", "hartrees": "hartree", "ångström": "å", "angstroms": "angstrom"
          }.get(u, u)
     return u
 
 
+VALUE_REST = re.compile(r"^(%s)(?:\s+(k(?:cal|J) mol-?1|[^\s(]+))?(?:\s+\([^()]*\))?"
+                        r"\s+(calc|exp)\b\s*(.*)$" % tp.VALUE)
+
+
 def parse_value(rest):
-    """(value, unit, source, method) or a refusal reason string."""
-    rest = rest.strip()
-    if re.match(r"^[~<>≈≤≥]", rest):
-        return "approximate or bounded value"
-    m = NUM.match(rest)
+    """(central, low, high, unit, source, method) or a refusal reason string.
+
+    The value is anything tools_properties.VALUE accepts -- one number, or a
+    printed range, bound, approximation or uncertainty (user request
+    2026-12-14: show the reported range rather than drop it). A list is not
+    a value. For classification only, a thousands comma and a Unicode minus
+    are read through; such an entry still cannot move, because it would not
+    come back out verbatim.
+    """
+    text = re.sub(r"(?<=\d),(?=\d{3}\b)", "", rest.strip()).replace("\u2212", "-")
+    m = VALUE_REST.match(text)
     if not m:
-        return "not a single number with a source"
-    head = rest[:m.end(1)]
-    after = rest[m.end(1):m.start(3)] if m.group(2) else ""
-    if re.search(r"±|\+/-|\d\(\d+\)|\(\d+\)\s", rest[:m.start(3)]) \
-            or re.search(r"\d\s*(?:/|,)\s*\d", rest[:m.start(3)].split("(")[0].replace(m.group(1), "", 1)) or re.match(r"^\s*(?:/|-\s*\d|to\s)", rest[len(head):]):
-        return "uncertainty, range or list"
-    del after
-    value = float(m.group(1).replace(",", "").replace("−", "-"))
+        return "not a single value with a source (a list, or text in the value)"
+    central, lo, hi, _ = tp.bounds(m.group(1))
     method = (m.group(4) or "").split()
     method = method[0].rstrip(",;:") if method else ""
     method = re.sub(r"[\[\]=;@]", "", method)
     if method.lower() in ("table", "fig", "fig.", "ref", "eq", "with", "and", "at"):
         method = ""
-    return value, norm_unit(m.group(2)), m.group(3), method
+    return central, lo, hi, norm_unit(m.group(2)), m.group(3), method
 
 
 def sanitize(label):
@@ -378,7 +385,7 @@ PARAM_NAME = {"RacahB": "B", "RacahC": "C", "J": "J", "2J": "2J", "zeta": "zeta"
               "De": "De", "D0": "D0"}
 # What a moved entry may contain: no character the packed grammar reserves.
 PLAIN = re.compile(r"^[^=;@\[\]]*$")
-REST = re.compile(r"^([-+]?\d+(?:\.\d+)?)(?: ([^\s(]+))? (calc|exp)(?: (.+))?$")
+REST = re.compile(r"^(%s)(?: (k(?:cal|J) mol-?1|[^\s(]+))? (calc|exp)(?: (.+))?$" % tp.VALUE)
 
 
 def kind_of(key, label):
@@ -395,7 +402,7 @@ def to_property(key, label, value, unit, src, tail):
 
 
 PROP = re.compile(r"^(?P<key>[^\[@=]+)(?:\[(?P<tail>[^\]]*)\])?(?:@(?P<label>[^=]*))?"
-                  r"=(?P<value>[-+]?\d+(?:\.\d+)?)(?: (?P<unit>\S+))? (?P<src>calc|exp)$")
+                  r"=(?P<value>%s)(?: (?P<unit>%s))? (?P<src>calc|exp)$" % (tp.VALUE, tp.UNIT))
 
 
 def to_entry(prop):
@@ -430,8 +437,15 @@ def moves(row):
         if isinstance(pv, str):
             refused.append(pv)
             continue
-        value, unit, src, _ = pv
+        value, lo, hi, unit, src, _ = pv
         key, why = classify(kind, label, value, unit)
+        # every printed bound must pass the same guards as the central value:
+        # a range reaching below zero is not an excitation energy
+        for b in (lo, hi):
+            if key is not None and b is not None and b != value:
+                k2, why2 = classify(kind, label, b, unit)
+                if k2 != key:
+                    key, why = None, why2 or "a bound classifies differently"
         if key is None:
             refused.append(why)
             continue
@@ -468,7 +482,8 @@ def inflate(row):
 
 
 def canonical(prop):
-    """(value in the key's canonical unit, unit) for a moved property, or None."""
+    """(central, low, high, qualifier, unit) in the key's common unit for a
+    moved property, or None. nm converts inversely, so low and high may swap."""
     m = PROP.match(prop.strip())
     if not m or m["key"] not in DERIVED:
         return None
@@ -476,8 +491,11 @@ def canonical(prop):
     unit = norm_unit(m["unit"])
     if key in ("J", "2J") and not unit:
         unit = "cm-1"
-    v = convert(key, float(m["value"]), unit)
-    return None if isinstance(v, str) else (v, DERIVED[key])
+    central, lo, hi, q = tp.bounds(m["value"])
+    out = [convert(key, x, unit) if x is not None else None for x in (central, lo, hi)]
+    if any(isinstance(x, str) for x in out):
+        return None
+    return out[0], out[1], out[2], q, DERIVED[key]
 
 
 def without_moved(row):

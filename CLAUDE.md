@@ -519,16 +519,27 @@ PDFs that were added by hand and aren't in the index).
      need to be clarify in the property box"), carries the state after `@`,
      `gz@KD2=14.537 calc`, with any method tag before it,
      `gz[NEVPT2]@KD2=...`. A contribution or variant is a method tag
-     (`D[CASSCF SOC part]`), never a new key. Values are plain decimal
-     numbers. D, E, Ueff and B(k,q) always carry `cm-1` (a K or GHz value is
-     converted and the conversion noted); g and E/D are dimensionless; A
-     carries its own unit (see `tools_properties.py`). The printed form with its uncertainty, such as
-     -64(4), goes in `notes`. State labels have no spaces, `=`, `;`, `@` or
+     (`D[CASSCF SOC part]`), never a new key. D, E, Ueff and B(k,q) always
+     carry `cm-1` (a K or GHz value is converted and the conversion noted);
+     g and E/D are dimensionless; A carries its own unit (see
+     `tools_properties.py`). State labels have no spaces, `=`, `;`, `@` or
      brackets. Use gx/gy/gz only where the paper labels the axes, g1/g2/g3
      in the paper's order otherwise. A review writes these in the row's
-     `properties_add`, which apply checks strictly (key, unit, no exponent
-     notation, no state-energy key) and appends to `properties`; 2,475
+     `properties_add`, which apply checks strictly (key, unit, value form, no
+     state-energy key) and appends to `properties`; 2,475
      values once arrived without a unit because that check only parsed.
+
+     **A value is written as the paper printed it** (user request
+     2026-12-14, "why not display the reported range?"), in both halves:
+     one number, exponent notation included (`3.6e-3`), or a range
+     (`0.8-1`, `2 to 4`), a bound (`<5`), an approximation (`~0.2`) or an
+     uncertainty (`-64(4)`, `10690 ± 120`). `tools_properties.VALUE` is the
+     grammar and `bounds()` reads the central value and the two ends, which
+     the site uses to convert a range end by end. Not accepted: a list
+     (`8.52/8.48`, several entries in one) and a dash range whose first
+     number is signed (`-3.5-2`, which reads two ways). Until this date an
+     uncertainty went to `notes` and ranges were dropped; older rows still
+     carry such printed forms in `notes`.
 
      The second half (2026-12-14, user request to cover the corpus's common
      properties beyond ZFS) is **moved, not copied** (user ruling the same
@@ -553,15 +564,15 @@ PDFs that were added by hand and aren't in the index).
        text holds them, and the post-apply run moves them out again.
      - **Entries that cannot move stay where they are**, unfilterable: a
        value with a printed conversion aside (`13351 cm-1 (1.655 eV)`), a
-       thousands comma, exponent notation, a range, list, ± or `~`, a label
-       or method holding `=`, `;`, `@` or brackets, or an unclassifiable
-       label. About 4,700 entries were left for storage reasons and some
-       50,000 for their labels on 2026-12-14.
+       thousands comma, a list, a label or method holding `=`, `;`, `@` or
+       brackets, or an unclassifiable label. On 2026-12-14 about 7,700
+       entries stayed for their value's form and some 51,600 for their
+       labels.
      - **Every run writes all moved entries back and classifies them again**,
        so a rule change re-keys or returns them, and a run on unchanged data
        changes nothing. To change one, edit its entry in a review (where it
        is visible again) or write it back with `inflate()` first.
-     - 272 rows held nothing but movable numbers and now have an empty
+     - 283 rows held nothing but movable numbers and now have an empty
        `electronic_structure_description`. That is the moved layout, not a
        lost field.
 
@@ -582,8 +593,9 @@ PDFs that were added by hand and aren't in the index).
        `gap(5T2g-1A1g)`, `gap(2P3/2-2P1/2)`) and the quantity name first in
        `param()` (`param(J)`, `param(10Dq)`, `param(B)`, `param(zeta)`,
        `param(we X2Sigma+)`, `param(re X2Sigma+)`);
-     - one plain number per entry, unit before the source, and no converted
-       value in parentheses: the site shows the conversion itself.
+     - one value per entry as printed (a range or ± is fine, a list is
+       not), unit before the source, and no converted value in parentheses:
+       the site shows the conversion itself.
 
      J is stored as printed under the paper's own Hamiltonian convention,
      which no key normalises; a `2J` the paper prints is its own key.
@@ -595,7 +607,7 @@ PDFs that were added by hand and aren't in the index).
      step keeps its numbers only as text and is missing from every
      state-energy chip on the site. `tools_properties.py --apply` and
      `tools_normalize_properties.py` both leave the moved keys untouched.
-     The move of 2026-12-14 took 79,608 entries from 10,267 rows.
+     The move of 2026-12-14 took 82,587 entries from 10,474 rows.
    - `Other`: **what the active space did to the answer.** A separate
      column from the one above — do not fold them together. This is where
      the *methodological* finding goes: how the choice of active space,

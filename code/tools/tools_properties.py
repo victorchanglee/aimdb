@@ -791,6 +791,57 @@ def plain(value):
     return "0" if text == "-0" else text
 
 
+# A value as printed (user request 2026-12-14: show the reported range rather
+# than drop it). One number, optionally approximate or bounded (~ ≈ < > ≤ ≥),
+# with an uncertainty in last digits, -64(4), or as ± u, or a range a-b,
+# a–b or "a to b". A list (8.52/8.48) is not a value: it is several entries.
+# A dash range needs an unsigned first number: "-3.5-2" could be either
+# -3.5..2 or -3.5..-2, so it is not a value. Exponent notation (3.6e-3) is
+# accepted on a single number, never inside a dash range, where "1e-3-2e-3"
+# would be unreadable.
+_N = r"\d+(?:\.\d+)?"
+_NE = _N + r"(?:[eE][-+]?\d+)?"
+VALUE = (r"(?:[~≈<>≤≥]\s?)?(?:" + _N + r"(?:\s?[-–]\s?|\sto\s)" + _N +
+         r"|[-+]?" + _NE + r"(?:\(\d+\)|\s?(?:±|\+/-|\+-)\s?" + _NE + r")?)")
+# A unit is one token, except the two-word molar units papers print.
+UNIT = r"(?:k(?:cal|J) mol-?1|\S+)"
+_VALUE_PARTS = re.compile(
+    r"^(?P<q>[~≈<>≤≥])?\s?(?P<v>[-+]?" + _NE + r")"
+    r"(?:\((?P<last>\d+)\)|\s?(?:±|\+/-|\+-)\s?(?P<pm>" + _NE + r")"
+    r"|(?:\s?[-–]\s?|\sto\s)(?P<hi>" + _N + r"))?$")
+
+
+def bounds(text):
+    """(central, low, high, qualifier) for a printed value.
+
+    `central` is what a sort or a clash check uses: the value itself, the
+    midpoint of a range, or the bound of < / >. low and high are None for an
+    open side. The qualifier is "", "~", "<", ">" (≈ ≤ ≥ folded in).
+    """
+    m = _VALUE_PARTS.match(text.strip())
+    if not m or not re.fullmatch(VALUE, text.strip()):
+        raise ValueError("not a value: %r" % text)
+    q = {"≈": "~", "≤": "<", "≥": ">"}.get(m["q"] or "", m["q"] or "")
+    v = float(m["v"])
+    if m["hi"] is not None:
+        hi = float(m["hi"])
+        return (v + hi) / 2, min(v, hi), max(v, hi), q
+    if m["last"] is not None:
+        dec = len(m["v"].split(".")[1]) if "." in m["v"] else 0
+        if "e" in m["v"].lower():
+            raise ValueError("uncertainty in last digits on exponent notation: %r" % text)
+        u = int(m["last"]) / 10 ** dec
+        return v, v - u, v + u, q
+    if m["pm"] is not None:
+        u = float(m["pm"])
+        return v, v - u, v + u, q
+    if q == "<":
+        return v, None, v, q
+    if q == ">":
+        return v, v, None, q
+    return v, v, v, q
+
+
 def parse(field):
     """Inverse of fmt(): the packed field back to {(key, source): (value, unit)}.
 
@@ -802,11 +853,10 @@ def parse(field):
         part = part.strip()
         if not part:
             continue
-        m = re.match(r"(.+?)=([-+]?\d+(?:\.\d+)?)\s*(.*?)\s*(calc|exp)$",
-                     part)
+        m = re.match(r"(.+?)=(%s)\s*(.*?)\s*(calc|exp)$" % VALUE, part)
         if not m:
             raise ValueError("unparseable properties entry: %r" % part)
-        entries[(m.group(1), m.group(4))] = (float(m.group(2)), m.group(3))
+        entries[(m.group(1), m.group(4))] = (bounds(m.group(2))[0], m.group(3))
     return entries
 
 
@@ -823,17 +873,19 @@ def check_field(field, skip_derived=False):
 
     Returns a list of (entry, reason). Accepted: KEY[method]@state=VALUE[ UNIT]
     SOURCE, KEY one of KEYS or B(k,q), the unit the key's canonical one (D, E
-    and Ueff in cm-1 -- convert K or GHz and say so in notes), no uncertainty
-    or range in the value (put the printed form in notes), state labels
+    and Ueff in cm-1 -- convert K or GHz and say so in notes), VALUE as
+    printed per the VALUE grammar (one number, optionally ~ < >, an
+    uncertainty -64(4) or 5 ± 1, or a range 3-5; never a list), state labels
     without spaces, '=', ';', '@' or brackets.
     """
     errs = []
     for part in [p.strip() for p in (field or "").split(";") if p.strip()]:
         if skip_derived and base_key(part.split("=", 1)[0]) in _derived_keys():
             continue
-        m = re.match(r"^(.+?)=([-+]?\d+(?:\.\d+)?)(?:\s+(\S+))?\s+(calc|exp)$", part)
+        m = re.match(r"^(.+?)=(%s)(?:\s+(%s))?\s+(calc|exp)$" % (VALUE, UNIT), part)
         if not m:
-            errs.append((part, "not KEY=NUMBER[ UNIT] calc|exp (no uncertainty, range or note)"))
+            errs.append((part, "not KEY=VALUE[ UNIT] calc|exp (VALUE one number, "
+                               "optionally ~ < >, -64(4), 5 ± 1 or 3-5; no list or note)"))
             continue
         km = STRICT_KEY.match(m.group(1))
         if not km:
@@ -1280,7 +1332,9 @@ def main(argv=None):
             added = {k: v for k, v in entries.items() if k not in have}
             kept += len(have)
             if added:
-                r[COLUMN] = fmt({**have, **added})
+                # append, never re-serialise: fmt() would print each kept
+                # entry back from its central number and lose a printed range
+                r[COLUMN] = "; ".join(x for x in (r[COLUMN].strip(), fmt(added)) if x)
                 written += len(added)
         else:
             # Reset before writing, never merge: a value this run no longer
