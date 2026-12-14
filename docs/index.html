@@ -808,6 +808,20 @@ them. The full text is available as <code>LICENSE</code> in the repository root.
        automatically (.cl-entry:first-of-type), so nothing else needs editing. -->
 
   <div class="cl-entry">
+    <div class="cl-ver"><strong>Version 1.2</strong><span class="cl-date">14 December 2026</span></div>
+    <ul>
+      <li><strong>Excited-state and energetic properties.</strong> Excitation, adiabatic, emission
+          and core excitation energies, oscillator strengths, singlet–triplet and spin-state gaps,
+          Kramers-doublet energies, spin–orbit splittings, exchange couplings, ligand-field
+          parameters, reaction barriers, dissociation energies, spectroscopic constants,
+          ionization energies and electron affinities, each in one unit and tagged as
+          computational or experimental, with a filter for every family. They are read from
+          each entry's state description, so a value appears only where its label says
+          unambiguously what it is.</li>
+    </ul>
+  </div>
+
+  <div class="cl-entry">
     <div class="cl-ver"><strong>Version 1.1</strong><span class="cl-date">11 October 2026</span></div>
     <ul>
       <li><strong>Magnetic properties.</strong> Zero-field splitting (D, E/D), g tensors,
@@ -911,8 +925,8 @@ them. The full text is available as <code>LICENSE</code> in the repository root.
 </div>
 </div><!-- /page -->
 
-<script src="data.js?v=9d122f55"></script>
-<script src="data_reproduced.js?v=55b3771e"></script>
+<script src="data.js?v=e58f3083"></script>
+<script src="data_reproduced.js?v=7a51fe3e"></script>
 <script>
 // Two blobs, one dataset: database/aimdb_llm_reproduced.csv is published
 // separately so neither CSV nor its generated blob approaches GitHub's 100 MB
@@ -1185,12 +1199,33 @@ const PROPS = [
   // a term nobody has reported yet.
   {key:"B",     label:"Crystal field B(k,q)", keys:[], prefix:"B("},
   {key:"A",     label:"Hyperfine A",  keys:["A"]},
+  // The keys below are DERIVED from the E()/gap()/barrier()/param()/f()
+  // entries of electronic_structure_description by
+  // code/tools/tools_state_properties.py (2026-12-14), one canonical unit per
+  // key. Vertical and adiabatic excitations share a chip, the way D and E/D
+  // do; the detail view still names them apart.
+  {key:"Eexc",  label:"Excitation energies", keys:["Eexc","Eadia"]},
+  {key:"f",     label:"Oscillator strength", keys:["f"]},
+  {key:"Eem",   label:"Emission energies",   keys:["Eem"]},
+  {key:"Ecore", label:"Core / X-ray excitations", keys:["Ecore"]},
+  {key:"EST",   label:"Singlet–triplet gap", keys:["EST"]},
+  {key:"Espin", label:"Spin-state gap",      keys:["Espin"]},
+  {key:"EKD",   label:"Kramers-doublet energies", keys:["EKD"]},
+  {key:"SO",    label:"Spin–orbit (splitting, ζ)", keys:["ESO","zeta"]},
+  {key:"J",     label:"Exchange coupling J", keys:["J","2J"]},
+  {key:"LF",    label:"Ligand field (10Dq, Racah B/C)", keys:["10Dq","RacahB","RacahC"]},
+  {key:"Ea",    label:"Reaction barriers",   keys:["Ea"]},
+  {key:"De",    label:"Dissociation energies & constants",
+   keys:["De","D0","BDE","re","we","wexe","Be"]},
+  {key:"IE",    label:"Ionization / electron affinity", keys:["IE","EA"]},
 ];
 // Each row's key set, computed once. hasProp runs for every chip on every
 // render, and re-parsing the field each time would be four parses per row.
 // A key may carry a state, gz@KD2 (an excited Kramers doublet's g): the chip
 // is the quantity, so the state tag is dropped for matching.
-DATA.forEach(r => { r._propKeys = new Set(parseProps(r).map(e => e.key.split("@")[0])); });
+// A method tag, Eexc[CASPT2], is dropped too: the chip is the quantity, not
+// the method. (D[NEVPT2] also still matches through the D chip's prefixes.)
+DATA.forEach(r => { r._propKeys = new Set(parseProps(r).map(e => e.key.split("@")[0].replace(/\[.*\]$/, ""))); });
 const hasProp = (r, p) => p.keys.some(k => r._propKeys.has(k)) ||
   (!!p.prefix && [...r._propKeys].some(k => k.startsWith(p.prefix))) ||
   (!!p.prefixes && [...r._propKeys].some(k => p.prefixes.some(x => k.startsWith(x))));
@@ -1303,19 +1338,30 @@ const PROP_NAMES = {"D":"ZFS D", "E/D":"ZFS E/D", "E":"ZFS E",
                     "gperp":"g_perp", "giso":"g_iso",
                     "g1":"g\u2081 (principal)", "g2":"g\u2082 (principal)",
                     "g3":"g\u2083 (principal)",
-                    "A":"Hyperfine A", "Ueff":"U_eff (barrier)"};
+                    "A":"Hyperfine A", "Ueff":"U_eff (barrier)",
+                    "Eexc":"Excitation energy", "Eadia":"Adiabatic excitation",
+                    "Eem":"Emission energy", "Ecore":"Core excitation",
+                    "f":"Oscillator strength", "EKD":"Kramers-doublet energy",
+                    "EST":"Singlet–triplet gap", "Espin":"Spin-state gap",
+                    "ESO":"Spin–orbit splitting", "zeta":"SOC constant ζ",
+                    "J":"Exchange J (as printed)", "2J":"Exchange 2J (as printed)",
+                    "10Dq":"10Dq", "RacahB":"Racah B", "RacahC":"Racah C",
+                    "Ea":"Barrier", "De":"D_e", "D0":"D_0", "BDE":"BDE",
+                    "re":"r_e", "we":"ω_e", "wexe":"ω_e x_e", "Be":"B_e",
+                    "IE":"Ionization energy", "EA":"Electron affinity"};
 // "D[NEVPT2]" -> "ZFS D (NEVPT2)": the method tag shown beside the usual name.
 // "gz@KD2" -> "g_z, KD2": a value belonging to a state other than the ground one.
 function propName(k){
   const [base, state] = k.split("@");
   const m = /^(.+?)\[(.+)\]$/.exec(base);
   const name = m ? `${PROP_NAMES[m[1]]||m[1]} (${m[2]})` : (PROP_NAMES[base]||base);
-  return state ? `${name}, ${state}` : name;
+  // derived state labels store spaces as underscores; show them as spaces
+  return state ? `${name}, ${state.replace(/_/g, " ")}` : name;
 }
 function propsHtml(r){
   const es = parseProps(r);
   if(!es.length) return '<span class="empty">—</span>';
-  const unit = u => u === "cm-1" ? " cm\u207b\u00b9" : (u ? " " + esc(u) : "");
+  const unit = u => u === "cm-1" ? " cm\u207b\u00b9" : u === "Angstrom" ? " \u00c5" : (u ? " " + esc(u) : "");
   return `<div class="proplist">` + es.map(e =>
     `<div class="propline"><span class="propkey">${esc(propName(e.key))}</span>` +
     `<span class="propval">${esc(String(e.value))}${unit(e.unit)}</span>` +

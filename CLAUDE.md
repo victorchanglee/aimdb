@@ -512,6 +512,23 @@ PDFs that were added by hand and aren't in the index).
      (entries in the same format), which the apply tool appends to
      `properties`. Ligand-field and other fitted parameters with no
      `properties` key (AILFT B, C, zeta; AOM; J) stay here as `param(...)`.
+     **The state-energy keys in `properties` are derived from this field**
+     (2026-12-14, user request to cover the corpus's common properties
+     beyond ZFS). `code/tools/tools_state_properties.py --apply` reads the
+     `E()`, `gap()`, `barrier()`, `param()` and `f()` entries and writes
+     `Eexc`, `Eadia`, `Eem`, `Ecore`, `f`, `EKD`, `EST`, `Espin`, `ESO`,
+     `Ea`, `De`/`D0`/`BDE`, `re`/`we`/`wexe`/`Be`, `IE`/`EA`, `J`/`2J`,
+     `10Dq`/`RacahB`/`RacahC` and `zeta`, one canonical unit each (eV for
+     state energies, cm-1 for KD, SO, J and ligand-field values, Angstrom
+     for re). Every run deletes and rewrites all of them, so this field
+     stays the only source: never write these keys in `properties_add`,
+     which refuses them; write the entry here instead. **The label decides
+     whether a value gets there**, so label states the way the paper does
+     (`E(S1 1B2 pi-pi*)`, `gap(T1-S1)`, `param(J)`), and an `E()` whose
+     label names a geometry or a path point (TS, MECI, min, products) is
+     treated as a surface energy, not an excitation. J is stored as printed
+     under its own Hamiltonian convention, which the key does not normalise.
+     The first run (2026-12-14) wrote 78,652 entries to 10,416 rows.
      A conversion that empties this field or drops a number is wrong
      (pilot of 2026-11-06: 438 numbers in 35 papers were lost that way). Results at intermediate or check spaces go in
      `active_space_protocol` with their step, not here. SOC-corrected vs
@@ -687,8 +704,9 @@ PDFs that were added by hand and aren't in the index).
       - logs each paper to `logs/extractions.csv` and its numbers to
         `logs/benchmark_status.csv`.
 
-      Then run `tools_fill_element.py --apply` and
-      `tools_properties.py --fill-only`.
+      Then run `tools_fill_element.py --apply`,
+      `tools_properties.py --fill-only` and
+      `tools_state_properties.py --apply`, in that order.
 
    `prepare` writes the batches and `status` shows what is left. Agents never
    see the database: the rows under review travel in the batch file. Measured

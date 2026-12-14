@@ -151,6 +151,11 @@ LITERATURE_COLUMNS = [
 #     B(k,q)     crystal-field parameters, cm-1, keys generated from the data
 #     Ueff   magnetisation-reversal barrier, cm-1
 #
+#     Eexc Eadia Eem Ecore f EKD EST Espin ESO Ea De D0 BDE re we wexe Be
+#     IE EA J 2J 10Dq RacahB RacahC zeta   state energies and spectroscopic
+#                constants, DERIVED from electronic_structure_description by
+#                tools/tools_state_properties.py, which owns them outright
+#
 # The key list is open: a new quantity is a new key, not a new column. Keep it
 # in step with KEYS in tools/tools_properties.py, which is the only writer, and
 # with PROPS in docs/index.html, which is the only reader that filters on it.

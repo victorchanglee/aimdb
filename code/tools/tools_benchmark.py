@@ -63,6 +63,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 import tools_properties as _props  # noqa: E402
+import tools_state_properties as _state_props  # noqa: E402
 from mining_agent import config, csvio, index
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -424,6 +425,10 @@ def cmd_apply(a):
             # properties the review adds (e.g. excited-state g tensors, keyed gz@KD2):
             # appended, never replacing what the old row carried
             have = [e.strip() for e in row["properties"].split(";") if e.strip()]
+            # keys derived from electronic_structure_description are not
+            # carried: the old row's E() entries are gone, and
+            # tools_state_properties.py --apply rebuilds them from the new ones
+            have = [e for e in have if not _state_props.is_derived(e.split("=", 1)[0])]
             have = [e for e in have if list(_props.parse(e))[0] not in retag.get(i, set())]
             known = _props.parse("; ".join(have))
             add = [e.strip() for e in str(r.get("properties_add", "") or "").split(";") if e.strip()]

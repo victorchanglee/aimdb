@@ -771,8 +771,24 @@ def fmt(entries):
     for key, src in sorted(entries, key=lambda ks: (key_rank(ks[0]),
                                                     SOURCE_ORDER.index(ks[1]))):
         value, unit = entries[(key, src)]
-        out.append("%s=%g%s %s" % (key, value, " " + unit if unit else "", src))
+        out.append("%s=%s%s %s" % (key, plain(value), " " + unit if unit else "", src))
     return "; ".join(out)
+
+
+def plain(value):
+    """A float as the shortest decimal that round-trips, never in exponent form.
+
+    %g kept six significant figures, so re-serialising a row rounded a
+    hand-written gz=17.89471 to 17.8947, and it printed 3.82e-06, which
+    parse() and the site read as 3.82 with a unit of "e-06".
+    """
+    text = repr(float(value))
+    if "e" in text or "E" in text:
+        text = "%.15f" % value
+        text = text.rstrip("0").rstrip(".")
+    if text.endswith(".0"):
+        text = text[:-2]
+    return "0" if text == "-0" else text
 
 
 def parse(field):
@@ -795,6 +811,11 @@ def parse(field):
 
 
 STRICT_KEY = re.compile(r"^(?P<base>[A-Za-z][A-Za-z0-9/]*|B\(\d+,-?\d+\))(?:\[(?P<method>[^\]=;@]+)\])?(?:@(?P<state>[^=;@\[\]\s]+))?$")
+
+
+def _derived_keys():
+    import tools_state_properties  # lazy: it imports this module
+    return tools_state_properties.DERIVED
 
 
 def check_field(field):
@@ -821,6 +842,11 @@ def check_field(field):
             want = "cm-1"
         elif base in KEYS:
             want = KEYS[base]
+        elif base in _derived_keys():
+            errs.append((part, f"{base!r} is derived from electronic_structure_description "
+                               "by tools_state_properties.py: write the E()/gap()/"
+                               "barrier()/param()/f() entry there instead"))
+            continue
         else:
             errs.append((part, f"unknown key {base!r} (keys: {', '.join(KEYS)}, B(k,q))"))
             continue
