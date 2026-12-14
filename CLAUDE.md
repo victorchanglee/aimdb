@@ -493,27 +493,10 @@ PDFs that were added by hand and aren't in the index).
 
 
      Copy values and state labels as printed; a value the paper gives as a
-     range or with ± keeps it. **D, E/D, g and Ueff go in `properties`**,
-     not here: they are properties, not a description of the states. That
-     includes excited states (user ruling 2026-11-06: "excited state
-     properties are fine, it just need to be clarify in the property box"):
-     a value belonging to a state other than the row's ground doublet or
-     spin Hamiltonian carries the state after `@`, so `gz@KD2=14.537 calc`,
-     `gx@KD2=0.149 calc`; a method tag comes before it,
-     `gz[NEVPT2]@KD2=...`. Keys are D, E/D, E (cm-1), gx/gy/gz, gperp,
-     giso, g1/g2/g3, Ueff, A and B(k,q); a contribution or variant is a
-     method tag (`D[CASSCF SOC part]`), never a new key. Values are plain
-     numbers in the key's canonical unit (D, E, Ueff in cm-1; a K value is
-     converted and the conversion noted); the printed form with its
-     uncertainty, such as -64(4), goes in `notes`. State labels have no
-     spaces, `=`, `;`, `@` or brackets. Use gx/gy/gz only where the paper labels the
-     axes, g1/g2/g3 in the paper's order otherwise, as for the ground
-     doublet. A review writes them in the row's `properties_add` field
-     (entries in the same format), which the apply tool appends to
-     `properties`. Most other numeric entries here (`E()`, `gap()`,
-     `barrier()`, `param()`, `f()`) are then **moved** to `properties` by a
-     tool: see the `properties` bullet below, and label entries so the move
-     can be made.
+     range or with ± keeps it. **D, E/D, g, Ueff, A and B(k,q) go in
+     `properties`, not here**, and most other numeric entries written here
+     are later moved there by a tool: both are covered in the `properties`
+     bullet below, including how to label entries so they can move.
      A conversion that empties this field or drops a number is wrong
      (pilot of 2026-11-06: 438 numbers in 35 papers were lost that way). Results at intermediate or check spaces go in
      `active_space_protocol` with their step, not here. SOC-corrected vs
@@ -527,8 +510,25 @@ PDFs that were added by hand and aren't in the index).
 
      | | keys | written by | unit |
      |---|---|---|---|
-     | magnetic | D, E/D, E, gx/gy/gz, gperp, giso, g1/g2/g3, Ueff, A, B(k,q) | you (or a review's `properties_add`), plus `tools_properties.py --fill-only` | canonical (cm-1) |
+     | magnetic | D, E/D, E, gx/gy/gz, gperp, giso, g1/g2/g3, Ueff, A, B(k,q) | you (a review: its `properties_add`), plus `tools_properties.py --fill-only` | canonical |
      | state energies and constants | Eexc, Eadia, Eem, Ecore, f, EKD, EST, Espin, ESO, Ea, De, D0, BDE, re, we, wexe, Be, IE, EA, J, 2J, 10Dq, RacahB, RacahC, zeta | `code/tools/tools_state_properties.py --apply`, never by hand | as printed |
+
+     **The magnetic half** holds the row's ground doublet or spin
+     Hamiltonian. A value belonging to another state, excited ones included
+     (user ruling 2026-11-06: "excited state properties are fine, it just
+     need to be clarify in the property box"), carries the state after `@`,
+     `gz@KD2=14.537 calc`, with any method tag before it,
+     `gz[NEVPT2]@KD2=...`. A contribution or variant is a method tag
+     (`D[CASSCF SOC part]`), never a new key. Values are plain decimal
+     numbers. D, E, Ueff and B(k,q) always carry `cm-1` (a K or GHz value is
+     converted and the conversion noted); g and E/D are dimensionless; A
+     carries its own unit (see `tools_properties.py`). The printed form with its uncertainty, such as
+     -64(4), goes in `notes`. State labels have no spaces, `=`, `;`, `@` or
+     brackets. Use gx/gy/gz only where the paper labels the axes, g1/g2/g3
+     in the paper's order otherwise. A review writes these in the row's
+     `properties_add`, which apply checks strictly (key, unit, no exponent
+     notation, no state-energy key) and appends to `properties`; 2,475
+     values once arrived without a unit because that check only parsed.
 
      The second half (2026-12-14, user request to cover the corpus's common
      properties beyond ZFS) is **moved, not copied** (user ruling the same
@@ -559,9 +559,8 @@ PDFs that were added by hand and aren't in the index).
        50,000 for their labels on 2026-12-14.
      - **Every run writes all moved entries back and classifies them again**,
        so a rule change re-keys or returns them, and a run on unchanged data
-       changes nothing. `properties_add` refuses these keys; to change one,
-       edit its entry in a review (where it is visible again) or write it
-       back with `inflate()` first.
+       changes nothing. To change one, edit its entry in a review (where it
+       is visible again) or write it back with `inflate()` first.
      - 272 rows held nothing but movable numbers and now have an empty
        `electronic_structure_description`. That is the moved layout, not a
        lost field.
@@ -749,8 +748,9 @@ PDFs that were added by hand and aren't in the index).
       rows with the targeted pass's row set. It refuses a batch that has no
       `target_NN.json`, and refuses to apply a run twice. It:
       - quarantines the old rows verbatim to `logs/removed_rows.csv`;
-      - carries `structure_file` and `properties` over to the new row
-        describing the same species;
+      - carries `structure_file` and the magnetic `properties` over to the
+        new row describing the same species (the state-energy keys are not
+        carried; see `properties` above);
       - stamps every row of the paper with the review date as `date_added`,
         which is the date the paper was last mined, not first added (user
         ruling 2026-11-12). Every paper reviewed before the rule was
@@ -766,9 +766,8 @@ PDFs that were added by hand and aren't in the index).
       - logs each paper to `logs/extractions.csv` and its numbers to
         `logs/benchmark_status.csv`.
 
-      Then run `tools_fill_element.py --apply`,
-      `tools_properties.py --fill-only` and
-      `tools_state_properties.py --apply`, in that order.
+      Then run the three post-change tools, in the order given under
+      `properties` ("Run order").
 
    `prepare` writes the batches and `status` shows what is left. Agents never
    see the database: the rows under review travel in the batch file. Measured
