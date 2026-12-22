@@ -174,14 +174,31 @@ STATE_NUM = re.compile(r"(?<![A-Za-z])[STDQ][1-9]\d*(?!\d*\s*K)\b")
 # by digits, g/u and primes, which is why a plain \b after it misses "1A2".
 TERM = re.compile(r"""(?<![A-Za-z0-9])
     (?: (?:\(\d+\)|\d+)[\s_^]?)?  \d[\s^]?
-    (?: [ABE]\d?[gu]?['"′″]* | T\d[gu]? | [SPDFGHIKL](?:\d+(?:/\d)?)?[gu]?
+    (?: [ABE]\d?[gu]?['"′″]* | T\d?[gu]?(?![A-Z]) | [SPDFGHIKL](?:\d+(?:/\d)?)?[gu]?
       | Sigma | Pi | Delta | Phi | Gamma )
     (?![a-z])
   | (?<![A-Za-z0-9])[A-Za-z]'?\s?\d\s?(?:Sigma|Pi|Delta|Phi|Gamma)
+  # a letter-prefixed term, a4D, b3T1g, c3A2, A2A1; an upper-case prefix only
+  # with an irrep, so C2H4 and B3LYP are not read as states
+  | (?<![A-Za-z0-9])[a-z]'?\d(?:[ABE]\d?[gu]?['"′″]*|T\d?[gu]?(?![A-Z])|[SPDFGHIK](?:\d+(?:/\d)?)?[gu]?)(?![A-Za-z])
+  | (?<![A-Za-z0-9])[A-Z]'?\d(?:[ABE]\d?[gu]?['"′″]*|T\d?[gu]?(?![A-Z]))(?![A-Za-z])
 """, re.X)
-NUMBERED_ROOT = re.compile(r"^(?:state|root|doublet|quartet|sextet|octet|singlet|"
-                           r"triplet|quintet|septet)\s?#?\d+$", re.I)
-EXC_WORD = re.compile(r"->|→|pi-?pi\*|n-?pi\*|pipi\*|npi\*|\bpi\*|sigma\*|d-?d\b|\b[ML]{2}CT\b|"
+# Labels that name an excited level without a term symbol: Hund's case (c)
+# b 0+ and Omega 1, spin-orbit levels SO7 / SOC3 / SO level 3, atomic J
+# levels J 3/2, configurations 5d1 / c3-5d4 / 4f2 no SOC, and irreps with
+# their g/u parity alone, Ag, Bu+, B1u (polyene and centrosymmetric states).
+LEVEL = re.compile(r"""^(?:
+    [A-Za-z]'?\s\d[+-]?$
+  | Omega\s?\d
+  | SOC?\s?(?:level\s?)?\d+\b
+  | J\s\d+(?:/2)?\b
+  | (?:lowest\s|c\d+-)?\d[df]\d+(?:\s(?:no\s)?SOC)?$
+  | \d?\s?[AB]\d?[gu][+-]?(?:\s(?:abs|vertical))?$
+)""", re.X)
+NUMBERED_ROOT = re.compile(r"^(?:lowest\s)?(?:state|root|doublet|quartet|sextet|octet|singlet|"
+                           r"triplet|quintet|septet)(?:-?root)?\s?#?\d+$", re.I)
+EXC_WORD = re.compile(r"->|→|pi-?pi\*|n-?pi\*|pipi\*|npi\*|\bpi\*|sigma\*|d-?d\b|\b[A-Z]?[ML]{2}CT\d*\b|"
+                      r"\bES\d+\b|\bLE\b|"
                       r"\bLLCT\b|\bCT\b|Rydberg|excit|absorption|band|vertical|\bVEE\b|"
                       r"transition|\bMC\b|f-?f\b|f-?d\b|4f\d?5d|Q-?band|Soret", re.I)
 ADIA = re.compile(r"adiabatic|\badiab?\b|0-0|\bAEE\b|\bT[e0]\b", re.I)
@@ -196,11 +213,12 @@ SPIN_ONLY = re.compile(r"^(?:\d\s?)?(?:HS|LS|IS|high-?spin|low-?spin|intermediat
                        r"(?:\s+state)?$", re.I)
 ST_GAP = re.compile(r"^(?:S\d?\s?-\s?T\d?|T\d?\s?-\s?S\d?|E?ST|Delta_?E_?ST|"
                     r"singlet\s?-\s?triplet|triplet\s?-\s?singlet)(?:\b|$)", re.I)
-SO_WORD = re.compile(r"spin-?orbit|\bSO\b|fine-?structure|\d/2\s?-\s?\d?\w*\d/2|Omega", re.I)
+SO_WORD = re.compile(r"spin-?orbit|\bSO\b|^SO_|fine-?structure|\d/2\s?-\s?\d?\w*\d/2|Omega"
+                     r"|^(\d[SPDFGHI])\d\s?-\s?\1\d$", re.I)
 MAGNETIC = re.compile(r"Orbach|magnet|reversal|Ueff|U_eff|relaxation|blocking|SMM|Raman", re.I)
 IE_LBL = re.compile(r"^(?:IP|IE|VIP|AIP|VIE|AIE|ionization|ionisation)\b", re.I)
 EA_LBL = re.compile(r"^(?:EA|VEA|AEA|electron affinity)\b", re.I)
-IP_ANY = re.compile(r"\b(?:IP|IE|VIP|AIP|VIE|AIE)\b|ioni[sz]ation", re.I)
+IP_ANY = re.compile(r"\b(?:IP|IE|VIP|AIP|VIE|AIE)\d?\b|ioni[sz]ation", re.I)
 DE_LBL = re.compile(r"^(De|D_e|D0|D_0|BDE|dissociation energy|bond dissociation)\b", re.I)
 
 
@@ -227,7 +245,7 @@ def classify_E(label, unit, value):
         return "Ecore"
     if EMIS.search(label):
         return "Eem"
-    looks_state = (STATE_NUM.search(label) or TERM.search(label)
+    looks_state = (STATE_NUM.search(label) or TERM.search(label) or LEVEL.match(label.strip())
                    or EXC_WORD.search(label) or NUMBERED_ROOT.match(label.strip()))
     if not looks_state:
         return None

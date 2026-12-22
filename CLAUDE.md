@@ -607,7 +607,10 @@ PDFs that were added by hand and aren't in the index).
      step keeps its numbers only as text and is missing from every
      state-energy chip on the site. `tools_properties.py --apply` and
      `tools_normalize_properties.py` both leave the moved keys untouched.
-     The move of 2026-12-14 took 82,587 entries from 10,474 rows.
+     The move of 2026-12-14 took 82,587 entries from 10,474 rows; widening
+     the label rules on 2026-12-16 (letter-prefixed terms like `a4D`, `b 0+`,
+     `SO3`, `5d1`, bare `Ag`/`Bu+`, `IP1`, `3P2-3P1`) took it to 86,456 from
+     10,801. 7,773 rows (1,167 papers) still have no property at all.
    - `Other`: **what the active space did to the answer.** A separate
      column from the one above — do not fold them together. This is where
      the *methodological* finding goes: how the choice of active space,
