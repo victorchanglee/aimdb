@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Build the static literature-browser site from the database CSVs.
 
-Reads ../database/aimdb.csv into docs/data.js as `window.LIT = {...}`, and
+Reads ../database/aimdb.csv into docs/data_1.js, data_2.js, ... as
+`window.LIT = {...}` (see "Parts" below), and
 ../database/aimdb_llm_reproduced.csv into docs/data_reproduced.js as
 `window.LIT_REPRODUCED = {...}`, both embedded so index.html works when opened
 directly (file://) with no web server. Re-run this whenever either CSV changes:
@@ -12,7 +13,14 @@ Two blobs rather than one because the reproduced rows are kept in a separate
 CSV to stop aimdb.csv growing toward GitHub's 100 MB per-file limit, and
 data.js is already 51 MB -- merging them would spend that headroom on the one
 file the site cannot load without. The reproduced CSV is optional: if it is
-absent, only data.js is written.
+absent, only the main blob is written.
+
+Parts: the main blob passed GitHub's 50 MB warning size at 82 MB (2026-12-23)
+and was heading for the 100 MB hard limit, so it is cut into files of at most
+PART_BYTES each. data_1.js creates `window.LIT` with the first rows and every
+later part appends its rows to `window.LIT.rows`; index.html loads them in
+order through the script tags between the `data parts` markers, which this
+script rewrites, so the number of parts can grow without a hand edit.
 """
 import csv
 import hashlib
@@ -23,7 +31,8 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 CSV = HERE.parent / "database" / "aimdb.csv"
-OUT = HERE / "data.js"
+OUT_STEM = "data"          # parts are data_1.js, data_2.js, ...
+PART_BYTES = 25_000_000
 # Reproduced calculations live in their own CSV and their own blob; see the
 # module docstring for why they are not folded into the ones above.
 REPRODUCED_CSV = HERE.parent / "database" / "aimdb_llm_reproduced.csv"
@@ -47,8 +56,12 @@ def elements_in(text):
     return {t for t in SYMBOL_RE.findall(text) if t in ELEMENTS}
 
 
-def build(csv_path, out_path, global_name):
-    """Write one CSV out as an embedded `window.<global_name>` blob."""
+def build(csv_path, out_path, global_name, part_bytes=None):
+    """Write one CSV out as an embedded `window.<global_name>` blob.
+
+    With part_bytes, write it as out_path's stem + `_1.js`, `_2.js`, ... each
+    at most about part_bytes long, and return the list of files written.
+    """
     with open(csv_path, newline="", encoding="utf-8") as fh:
         reader = csv.DictReader(fh)
         fields = reader.fieldnames
@@ -75,19 +88,45 @@ def build(csv_path, out_path, global_name):
             row["_elements"] = sorted(set(metals) | set(formula_els))
         out_rows.append(row)
 
-    payload = {
-        "generated": datetime.date.today().isoformat(),
-        "fields": fields,
-        "rows": out_rows,
-    }
-    js = f"window.{global_name} = " + json.dumps(payload, ensure_ascii=False) + ";\n"
-    out_path.write_text(js, encoding="utf-8")
-    print(f"Wrote {out_path} — {len(out_rows)} rows, {len(js)} bytes")
-    return len(out_rows)
+    head = {"generated": datetime.date.today().isoformat(), "fields": fields}
+    if not part_bytes:
+        js = f"window.{global_name} = " + json.dumps(dict(head, rows=out_rows), ensure_ascii=False) + ";\n"
+        out_path.write_text(js, encoding="utf-8")
+        print(f"Wrote {out_path} — {len(out_rows)} rows, {len(js)} bytes")
+        return [out_path]
+
+    chunks, cur, size = [], [], 0
+    for row in out_rows:
+        n = len(json.dumps(row, ensure_ascii=False).encode("utf-8")) + 2
+        if cur and size + n > part_bytes:
+            chunks.append(cur)
+            cur, size = [], 0
+        cur.append(row)
+        size += n
+    chunks.append(cur)
+
+    written = []
+    for i, chunk in enumerate(chunks, 1):
+        rows_js = json.dumps(chunk, ensure_ascii=False)
+        if i == 1:
+            js = f"window.{global_name} = " + json.dumps(dict(head, rows=chunk), ensure_ascii=False) + ";\n"
+        else:
+            js = f"window.{global_name}.rows = window.{global_name}.rows.concat({rows_js});\n"
+        path = out_path.with_name(f"{out_path.stem}_{i}.js")
+        path.write_text(js, encoding="utf-8")
+        print(f"Wrote {path.name} — {len(chunk)} rows, {len(js.encode('utf-8'))} bytes")
+        written.append(path)
+    # parts left over from a larger build would otherwise be loaded by nothing
+    # but still published
+    for stale in out_path.parent.glob(f"{out_path.stem}_*.js"):
+        if stale not in written and re.fullmatch(rf"{out_path.stem}_\d+\.js", stale.name):
+            stale.unlink()
+            print(f"Removed stale {stale.name}")
+    return written
 
 
-def stamp_versions():
-    """Point index.html at each blob's current content hash.
+def stamp_versions(parts):
+    """Load the main blob's parts in index.html, each at its content hash.
 
     GitHub Pages caches for ten minutes, so a bare `src="data.js"` keeps a
     returning visitor on the previous blob and the page looks un-updated while
@@ -99,7 +138,14 @@ def stamp_versions():
         return
     html = INDEX.read_text(encoding="utf-8")
     before = html
-    for out in (OUT, REPRODUCED_OUT):
+    tags = "\n".join(
+        '<script src="%s?v=%s"></script>' % (p.name, hashlib.sha256(p.read_bytes()).hexdigest()[:8])
+        for p in parts)
+    html, n = re.subn(r"(<!-- data parts -->\n).*?(<!-- /data parts -->)",
+                      lambda m: m.group(1) + tags + "\n" + m.group(2), html, flags=re.S)
+    if not n:
+        raise SystemExit(f"{INDEX.name} has no <!-- data parts --> markers")
+    for out in (REPRODUCED_OUT,):
         if not out.exists():
             continue
         digest = hashlib.sha256(out.read_bytes()).hexdigest()[:8]
@@ -112,12 +158,12 @@ def stamp_versions():
 
 
 def main():
-    build(CSV, OUT, "LIT")
+    parts = build(CSV, HERE / f"{OUT_STEM}.js", "LIT", PART_BYTES)
     if REPRODUCED_CSV.exists():
         build(REPRODUCED_CSV, REPRODUCED_OUT, "LIT_REPRODUCED")
     else:
         print(f"{REPRODUCED_CSV.name} absent — skipping the reproduced blob")
-    stamp_versions()
+    stamp_versions(parts)
 
 
 if __name__ == "__main__":

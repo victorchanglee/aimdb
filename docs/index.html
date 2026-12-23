@@ -926,7 +926,12 @@ them. The full text is available as <code>LICENSE</code> in the repository root.
 </div>
 </div><!-- /page -->
 
-<script src="data.js?v=bb7cf6ca"></script>
+<!-- data parts -->
+<script src="data_1.js?v=3278d783"></script>
+<script src="data_2.js?v=6df56158"></script>
+<script src="data_3.js?v=66177cab"></script>
+<script src="data_4.js?v=d1d0cc8c"></script>
+<!-- /data parts -->
 <script src="data_reproduced.js?v=fd8f1693"></script>
 <script>
 // Two blobs, one dataset: database/aimdb_llm_reproduced.csv is published
@@ -1099,7 +1104,7 @@ function matchesType(r){
 }
 // ---- system type: atom / molecule / solid-state ----
 // "diatomic" was merged into "molecule" on 2026-08-10; SYS_LEGACY keeps a
-// stale data.js or a bookmarked filter resolving instead of silently matching
+// stale data_N.js or a bookmarked filter resolving instead of silently matching
 // nothing.
 const SYS_CANON = ["atom", "molecule", "cluster-model", "solid-state"];
 const SYS_LABELS = {atom:"Atom", molecule:"Molecule", "cluster-model":"Cluster model", "solid-state":"Solid state"};
@@ -1913,7 +1918,7 @@ if(contribForm){
 
 // ---- init ----
 if(!window.LIT){
-  $("#emptyState").textContent = "Could not load data.js — run: python3 docs/build_site.py";
+  $("#emptyState").textContent = "Could not load data_1.js — run: python3 docs/build_site.py";
 } else {
   $("#stats").textContent =
     `${DATA.length} multiconfigurational calculations · ${elOrder.length} elements · last update ${window.LIT.generated}`;
