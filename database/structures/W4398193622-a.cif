@@ -1,0 +1,525 @@
+# VERBATIM data block data_lhd413_a_Cmpd_1 from CCDC deposition 2291833 (CCDC Access Structures, downloaded by the user), cited in 10.1021/acs.inorgchem.3c04541 CCDC 2291833
+# complex 1, [PtFe(SOCMe)4(py)] (CCDC 2291833); geometry: CAS runs "performed on structural models of 1 and 6 derived from the experimental crystal structures" (text/W4398193622.txt:425-427); crystal formula C13 H17 Fe N O4 Pt S4. Experimental (X-ray) structure, not optimised.
+data_lhd413_a_Cmpd_1
+_audit_block_doi                 10.5517/ccdc.csd.cc2gxv3c
+_database_code_depnum_ccdc_archive 'CCDC 2291833'
+loop_
+_citation_id
+_citation_doi
+_citation_year
+1 10.1021/acs.inorgchem.3c04541 2024
+loop_
+_audit_author_name
+_audit_author_address
+'Arnold L. Rheingold'
+;University of California, San Diego
+United States of America
+;
+_audit_update_record             
+;
+2023-08-30 deposited with the CCDC.	2026-12-23 downloaded from the CCDC.
+;
+
+_audit_creation_method           SHELXL-2013
+_chemical_name_systematic        
+; 
+ ? 
+;
+_chemical_name_common            ASH-1-312
+_chemical_melting_point          ?
+_chemical_formula_moiety         ?
+_chemical_formula_sum            'C13 H17 Fe N O4 Pt S4'
+_chemical_formula_weight         630.46
+
+loop_
+_atom_type_symbol
+_atom_type_description
+_atom_type_scat_dispersion_real
+_atom_type_scat_dispersion_imag
+_atom_type_scat_source
+C C 0.0033 0.0016 'International Tables Vol C Tables 4.2.6.8 and 6.1.1.4'
+H H 0.0000 0.0000 'International Tables Vol C Tables 4.2.6.8 and 6.1.1.4'
+Fe Fe 0.3463 0.8444 'International Tables Vol C Tables 4.2.6.8 and 6.1.1.4'
+N N 0.0061 0.0033 'International Tables Vol C Tables 4.2.6.8 and 6.1.1.4'
+O O 0.0106 0.0060 'International Tables Vol C Tables 4.2.6.8 and 6.1.1.4'
+Pt Pt -1.7033 8.3905 'International Tables Vol C Tables 4.2.6.8 and 6.1.1.4'
+S S 0.1246 0.1234 'International Tables Vol C Tables 4.2.6.8 and 6.1.1.4'
+
+_space_group_crystal_system      triclinic
+_space_group_IT_number           2
+_space_group_name_H-M_alt        'P -1'
+_space_group_name_Hall           '-P 1'
+
+_shelx_space_group_comment       
+; 
+The symmetry employed for this shelxl refinement is uniquely defined 
+by the following loop, which should always be used as a source of 
+symmetry information in preference to the above space-group names. 
+They are only intended as comments. 
+;
+
+loop_
+_space_group_symop_operation_xyz
+'x, y, z'
+'-x, -y, -z'
+
+_cell_length_a                   8.4910(19)
+_cell_length_b                   10.669(2)
+_cell_length_c                   11.710(3)
+_cell_angle_alpha                74.585(7)
+_cell_angle_beta                 76.402(7)
+_cell_angle_gamma                71.617(5)
+_cell_volume                     957.1(4)
+_cell_formula_units_Z            2
+_cell_measurement_temperature    100(2)
+_cell_measurement_reflns_used    9975
+_cell_measurement_theta_min      2.45
+_cell_measurement_theta_max      26.51
+
+_exptl_crystal_description       block
+_exptl_crystal_colour            orange
+_exptl_crystal_density_meas      ?
+_exptl_crystal_density_method    ?
+_exptl_crystal_density_diffrn    2.188
+_exptl_crystal_F_000             604
+_exptl_transmission_factor_min   ?
+_exptl_transmission_factor_max   ?
+_exptl_crystal_size_max          0.35
+_exptl_crystal_size_mid          0.24
+_exptl_crystal_size_min          0.30
+_exptl_absorpt_coefficient_mu    8.511
+_shelx_estimated_absorpt_T_min   ?
+_shelx_estimated_absorpt_T_max   ?
+_exptl_absorpt_correction_type   multi-scan
+_exptl_absorpt_correction_T_min  0.716
+_exptl_absorpt_correction_T_max  0.918
+_exptl_absorpt_process_details   SADABS
+
+_exptl_special_details           
+; 
+ ? 
+;
+
+_diffrn_ambient_temperature      100(2)
+_diffrn_radiation_wavelength     0.71073
+_diffrn_radiation_type           MoK\a
+_diffrn_source                   ?
+_diffrn_measurement_device_type  'Bruker APEX-II CCD'
+_diffrn_measurement_method       '\f and \w scans'
+_diffrn_detector_area_resol_mean ?
+_diffrn_reflns_number            14912
+_diffrn_reflns_av_unetI/netI     0.0335
+_diffrn_reflns_av_R_equivalents  0.0388
+_diffrn_reflns_limit_h_min       -10
+_diffrn_reflns_limit_h_max       10
+_diffrn_reflns_limit_k_min       -13
+_diffrn_reflns_limit_k_max       13
+_diffrn_reflns_limit_l_min       -12
+_diffrn_reflns_limit_l_max       14
+_diffrn_reflns_theta_min         2.563
+_diffrn_reflns_theta_max         26.631
+_diffrn_reflns_theta_full        25.000
+_diffrn_measured_fraction_theta_max 0.983
+_diffrn_measured_fraction_theta_full 0.998
+_diffrn_reflns_Laue_measured_fraction_max 0.983
+_diffrn_reflns_Laue_measured_fraction_full 0.998
+_diffrn_reflns_point_group_measured_fraction_max 0.983
+_diffrn_reflns_point_group_measured_fraction_full 0.998
+_reflns_number_total             3948
+_reflns_number_gt                3704
+_reflns_threshold_expression     'I > 2\s(I)'
+_reflns_Friedel_coverage         0.000
+_reflns_Friedel_fraction_max     .
+_reflns_Friedel_fraction_full    .
+
+_reflns_special_details          
+; 
+ Reflections were merged by SHELXL according to the crystal 
+ class for the calculation of statistics and refinement. 
+  
+ _reflns_Friedel_fraction is defined as the number of unique 
+ Friedel pairs measured divided by the number that would be 
+ possible theoretically, ignoring centric projections and 
+ systematic absences. 
+;
+
+_computing_data_collection       'Bruker APEX2'
+_computing_cell_refinement       'Bruker SAINT'
+_computing_data_reduction        'Bruker SAINT'
+_computing_structure_solution    'SHELXS-97 (Sheldrick 2008)'
+_computing_structure_refinement  'SHELXL-2013 (Sheldrick, 2013)'
+_computing_molecular_graphics    'Bruker SHELXTL'
+_computing_publication_material  'Bruker SHELXTL'
+
+_refine_special_details          
+; 
+ ? 
+;
+_refine_ls_structure_factor_coef Fsqd
+_refine_ls_matrix_type           full
+_refine_ls_weighting_scheme      calc
+_refine_ls_weighting_details     
+'w=1/[\s^2^(Fo^2^)+(0.0130P)^2^+0.3793P] where P=(Fo^2^+2Fc^2^)/3'
+_atom_sites_solution_primary     ?
+_atom_sites_solution_secondary   ?
+_atom_sites_solution_hydrogens   geom
+_refine_ls_hydrogen_treatment    constr
+_refine_ls_extinction_method     none
+_refine_ls_extinction_coef       .
+_refine_ls_number_reflns         3948
+_refine_ls_number_parameters     221
+_refine_ls_number_restraints     0
+_refine_ls_R_factor_all          0.0216
+_refine_ls_R_factor_gt           0.0192
+_refine_ls_wR_factor_ref         0.0431
+_refine_ls_wR_factor_gt          0.0421
+_refine_ls_goodness_of_fit_ref   1.040
+_refine_ls_restrained_S_all      1.040
+_refine_ls_shift/su_max          0.003
+_refine_ls_shift/su_mean         0.000
+
+loop_
+_atom_site_label
+_atom_site_type_symbol
+_atom_site_fract_x
+_atom_site_fract_y
+_atom_site_fract_z
+_atom_site_U_iso_or_equiv
+_atom_site_adp_type
+_atom_site_occupancy
+_atom_site_site_symmetry_order
+_atom_site_calc_flag
+_atom_site_refinement_flags_posn
+_atom_site_refinement_flags_adp
+_atom_site_refinement_flags_occupancy
+_atom_site_disorder_assembly
+_atom_site_disorder_group
+Pt1 Pt 0.58317(2) 0.86913(2) 0.66344(2) 0.01263(5) Uani 1 1 d . . . . .
+Fe1 Fe 0.70644(5) 0.60338(4) 0.73031(4) 0.01214(9) Uani 1 1 d . . . . .
+S1 S 0.61308(14) 0.90221(9) 0.84401(9) 0.0321(2) Uani 1 1 d . . . . .
+S2 S 0.31263(10) 0.84963(8) 0.74620(9) 0.0254(2) Uani 1 1 d . . . . .
+S3 S 0.55397(13) 0.84050(8) 0.48039(8) 0.0280(2) Uani 1 1 d . . . . .
+S4 S 0.84997(11) 0.89341(9) 0.57856(10) 0.0352(2) Uani 1 1 d . . . . .
+O1 O 0.7378(3) 0.6393(2) 0.8908(2) 0.0304(6) Uani 1 1 d . . . . .
+O2 O 0.4607(3) 0.5906(2) 0.8085(2) 0.0326(6) Uani 1 1 d . . . . .
+O3 O 0.6606(4) 0.5817(2) 0.5668(2) 0.0328(6) Uani 1 1 d . . . . .
+O4 O 0.9420(3) 0.6290(2) 0.6396(2) 0.0275(6) Uani 1 1 d . . . . .
+N1 N 0.8054(3) 0.3891(2) 0.7829(2) 0.0143(5) Uani 1 1 d . . . . .
+C1 C 0.7242(5) 0.7436(4) 1.0483(3) 0.0292(8) Uani 1 1 d . . . . .
+H1A H 0.6618 0.6851 1.1080 0.044 Uiso 1 1 calc R U . . .
+H1B H 0.6833 0.8351 1.0641 0.044 Uiso 1 1 calc R U . . .
+H1C H 0.8443 0.7081 1.0535 0.044 Uiso 1 1 calc R U . . .
+C2 C 0.6984(4) 0.7472(3) 0.9245(3) 0.0189(7) Uani 1 1 d . . . . .
+C3 C 0.1649(4) 0.6479(3) 0.8643(3) 0.0234(7) Uani 1 1 d . . . . .
+H3A H 0.1746 0.5913 0.9447 0.035 Uiso 1 1 calc R U . . .
+H3B H 0.1397 0.5985 0.8143 0.035 Uiso 1 1 calc R U . . .
+H3C H 0.0741 0.7309 0.8704 0.035 Uiso 1 1 calc R U . . .
+C4 C 0.3280(4) 0.6833(3) 0.8083(3) 0.0170(7) Uani 1 1 d . . . . .
+C5 C 0.5971(4) 0.6358(3) 0.3702(3) 0.0208(7) Uani 1 1 d . . . . .
+H5A H 0.5224 0.5765 0.3908 0.031 Uiso 1 1 calc R U . . .
+H5B H 0.7089 0.5888 0.3333 0.031 Uiso 1 1 calc R U . . .
+H5C H 0.5511 0.7181 0.3135 0.031 Uiso 1 1 calc R U . . .
+C6 C 0.6109(4) 0.6725(3) 0.4824(3) 0.0159(6) Uani 1 1 d . . . . .
+C7 C 1.1607(4) 0.7255(3) 0.5277(3) 0.0213(7) Uani 1 1 d . . . . .
+H7A H 1.2003 0.6529 0.4827 0.032 Uiso 1 1 calc R U . . .
+H7B H 1.2313 0.7062 0.5888 0.032 Uiso 1 1 calc R U . . .
+H7C H 1.1674 0.8114 0.4725 0.032 Uiso 1 1 calc R U . . .
+C8 C 0.9813(4) 0.7350(3) 0.5875(3) 0.0168(7) Uani 1 1 d . . . . .
+C9 C 0.7224(4) 0.3154(3) 0.8741(3) 0.0219(7) Uani 1 1 d . . . . .
+H9A H 0.6216 0.3607 0.9186 0.026 Uiso 1 1 calc R U . . .
+C10 C 0.7781(5) 0.1759(3) 0.9058(3) 0.0269(8) Uani 1 1 d . . . . .
+H10A H 0.7159 0.1267 0.9704 0.032 Uiso 1 1 calc R U . . .
+C11 C 0.9251(4) 0.1099(3) 0.8422(3) 0.0286(8) Uani 1 1 d . . . . .
+H11A H 0.9656 0.0143 0.8618 0.034 Uiso 1 1 calc R U . . .
+C12 C 1.0127(4) 0.1851(3) 0.7492(3) 0.0256(8) Uani 1 1 d . . . . .
+H12A H 1.1153 0.1421 0.7047 0.031 Uiso 1 1 calc R U . . .
+C13 C 0.9487(4) 0.3232(3) 0.7223(3) 0.0197(7) Uani 1 1 d . . . . .
+H13A H 1.0088 0.3742 0.6578 0.024 Uiso 1 1 calc R U . . .
+
+loop_
+_atom_site_aniso_label
+_atom_site_aniso_U_11
+_atom_site_aniso_U_22
+_atom_site_aniso_U_33
+_atom_site_aniso_U_23
+_atom_site_aniso_U_13
+_atom_site_aniso_U_12
+Pt1 0.01368(7) 0.00932(6) 0.01346(7) -0.00181(4) 0.00007(5) -0.00328(5)
+Fe1 0.0120(2) 0.0111(2) 0.0126(2) -0.00134(17) -0.00130(17) -0.00357(17)
+S1 0.0550(6) 0.0181(4) 0.0286(5) -0.0088(4) -0.0191(5) -0.0052(4)
+S2 0.0147(4) 0.0140(4) 0.0393(5) -0.0019(4) 0.0050(4) -0.0024(3)
+S3 0.0526(6) 0.0126(4) 0.0153(4) -0.0012(3) -0.0116(4) -0.0008(4)
+S4 0.0180(5) 0.0141(4) 0.0627(7) 0.0002(4) 0.0084(4) -0.0072(3)
+O1 0.0527(17) 0.0185(13) 0.0185(13) -0.0046(10) -0.0127(12) -0.0022(12)
+O2 0.0130(12) 0.0171(12) 0.0541(17) 0.0047(12) 0.0024(11) -0.0011(10)
+O3 0.0606(19) 0.0148(12) 0.0261(14) -0.0024(11) -0.0247(13) -0.0030(12)
+O4 0.0181(12) 0.0158(12) 0.0403(15) -0.0004(11) 0.0053(11) -0.0052(10)
+N1 0.0154(13) 0.0148(13) 0.0126(13) -0.0016(10) -0.0015(11) -0.0057(11)
+C1 0.032(2) 0.036(2) 0.0201(18) -0.0105(16) -0.0047(16) -0.0061(17)
+C2 0.0179(17) 0.0246(18) 0.0135(16) -0.0031(13) -0.0008(13) -0.0067(14)
+C3 0.0161(17) 0.0236(18) 0.0257(19) 0.0002(15) 0.0003(14) -0.0060(14)
+C4 0.0180(17) 0.0192(16) 0.0125(15) -0.0019(13) -0.0022(13) -0.0046(13)
+C5 0.0256(18) 0.0233(17) 0.0156(17) -0.0055(14) -0.0040(14) -0.0078(14)
+C6 0.0127(15) 0.0190(16) 0.0158(16) -0.0047(13) 0.0018(12) -0.0062(13)
+C7 0.0149(16) 0.0219(17) 0.0290(19) -0.0069(15) 0.0002(14) -0.0089(14)
+C8 0.0172(16) 0.0195(16) 0.0168(16) -0.0061(13) -0.0018(13) -0.0080(13)
+C9 0.0238(18) 0.0191(17) 0.0190(17) -0.0034(14) 0.0026(14) -0.0054(14)
+C10 0.032(2) 0.0171(17) 0.0255(19) 0.0000(15) 0.0063(16) -0.0090(15)
+C11 0.033(2) 0.0134(17) 0.033(2) -0.0024(15) -0.0013(17) -0.0024(15)
+C12 0.0240(19) 0.0188(17) 0.0232(18) -0.0036(14) 0.0055(15) 0.0014(14)
+C13 0.0168(17) 0.0194(16) 0.0181(17) 0.0001(13) 0.0003(13) -0.0041(13)
+
+_geom_special_details            
+; 
+ All esds (except the esd in the dihedral angle between two l.s. planes) 
+ are estimated using the full covariance matrix.  The cell esds are taken 
+ into account individually in the estimation of esds in distances, angles 
+ and torsion angles; correlations between esds in cell parameters are only 
+ used when they are defined by crystal symmetry.  An approximate (isotropic) 
+ treatment of cell esds is used for estimating esds involving l.s. planes. 
+;
+
+loop_
+_geom_bond_atom_site_label_1
+_geom_bond_atom_site_label_2
+_geom_bond_distance
+_geom_bond_site_symmetry_2
+_geom_bond_publ_flag
+Pt1 S4 2.3155(10) . ?
+Pt1 S1 2.3164(10) . ?
+Pt1 S3 2.3228(10) . ?
+Pt1 S2 2.3253(10) . ?
+Pt1 Fe1 2.6610(7) . ?
+Fe1 O4 2.096(2) . ?
+Fe1 O2 2.104(2) . ?
+Fe1 O1 2.105(2) . ?
+Fe1 O3 2.124(2) . ?
+Fe1 N1 2.143(3) . ?
+S1 C2 1.698(3) . ?
+S2 C4 1.705(3) . ?
+S3 C6 1.698(3) . ?
+S4 C8 1.698(3) . ?
+O1 C2 1.236(4) . ?
+O2 C4 1.243(4) . ?
+O3 C6 1.234(4) . ?
+O4 C8 1.240(4) . ?
+N1 C13 1.341(4) . ?
+N1 C9 1.343(4) . ?
+C1 C2 1.506(5) . ?
+C3 C4 1.504(4) . ?
+C5 C6 1.506(4) . ?
+C7 C8 1.503(4) . ?
+C9 C10 1.386(4) . ?
+C10 C11 1.377(5) . ?
+C11 C12 1.383(4) . ?
+C12 C13 1.377(5) . ?
+
+loop_
+_geom_angle_atom_site_label_1
+_geom_angle_atom_site_label_2
+_geom_angle_atom_site_label_3
+_geom_angle
+_geom_angle_site_symmetry_1
+_geom_angle_site_symmetry_3
+_geom_angle_publ_flag
+S4 Pt1 S1 90.46(4) . . ?
+S4 Pt1 S3 88.93(4) . . ?
+S1 Pt1 S3 178.78(3) . . ?
+S4 Pt1 S2 178.69(3) . . ?
+S1 Pt1 S2 89.89(4) . . ?
+S3 Pt1 S2 90.70(4) . . ?
+S4 Pt1 Fe1 90.99(3) . . ?
+S1 Pt1 Fe1 91.32(3) . . ?
+S3 Pt1 Fe1 89.74(3) . . ?
+S2 Pt1 Fe1 90.26(2) . . ?
+O4 Fe1 O2 174.88(9) . . ?
+O4 Fe1 O1 93.22(10) . . ?
+O2 Fe1 O1 89.86(11) . . ?
+O4 Fe1 O3 88.26(11) . . ?
+O2 Fe1 O3 88.38(11) . . ?
+O1 Fe1 O3 175.58(9) . . ?
+O4 Fe1 N1 92.52(9) . . ?
+O2 Fe1 N1 91.40(9) . . ?
+O1 Fe1 N1 93.24(9) . . ?
+O3 Fe1 N1 90.85(9) . . ?
+O4 Fe1 Pt1 87.47(6) . . ?
+O2 Fe1 Pt1 88.59(6) . . ?
+O1 Fe1 Pt1 87.21(7) . . ?
+O3 Fe1 Pt1 88.70(6) . . ?
+N1 Fe1 Pt1 179.55(7) . . ?
+C2 S1 Pt1 106.48(12) . . ?
+C4 S2 Pt1 107.48(11) . . ?
+C6 S3 Pt1 108.41(11) . . ?
+C8 S4 Pt1 106.51(11) . . ?
+C2 O1 Fe1 129.1(2) . . ?
+C4 O2 Fe1 128.1(2) . . ?
+C6 O3 Fe1 127.5(2) . . ?
+C8 O4 Fe1 128.9(2) . . ?
+C13 N1 C9 117.6(3) . . ?
+C13 N1 Fe1 121.0(2) . . ?
+C9 N1 Fe1 121.3(2) . . ?
+O1 C2 C1 118.3(3) . . ?
+O1 C2 S1 125.8(3) . . ?
+C1 C2 S1 115.8(3) . . ?
+O2 C4 C3 118.4(3) . . ?
+O2 C4 S2 125.5(2) . . ?
+C3 C4 S2 116.0(2) . . ?
+O3 C6 C5 119.3(3) . . ?
+O3 C6 S3 125.4(2) . . ?
+C5 C6 S3 115.3(2) . . ?
+O4 C8 C7 118.4(3) . . ?
+O4 C8 S4 125.7(2) . . ?
+C7 C8 S4 115.9(2) . . ?
+N1 C9 C10 122.6(3) . . ?
+C11 C10 C9 118.9(3) . . ?
+C10 C11 C12 118.9(3) . . ?
+C13 C12 C11 118.9(3) . . ?
+N1 C13 C12 123.1(3) . . ?
+
+_refine_diff_density_max         0.671
+_refine_diff_density_min         -0.626
+_refine_diff_density_rms         0.112
+
+_shelxl_version_number           2013-3
+
+_shelx_res_file                  
+; 
+TITL lhd413_a_a.res in P-1 
+  
+CELL 0.71073 8.491 10.6687 11.71 74.585 76.402 71.617 
+ZERR 2 0.0019 0.0024 0.0025 0.007 0.007 0.005 
+LATT 1 
+SFAC C H Fe N O Pt S 
+UNIT 26 34 2 2 8 2 8 
+  
+L.S. 4 
+PLAN 10 
+TEMP -173 
+BOND 
+fmap 2 
+ACTA 50 
+  
+WGHT    0.013000    0.379300 
+FVAR       0.34392 
+PT1   6    0.583174    0.869132    0.663437    11.00000    0.01368    0.00932 = 
+         0.01346   -0.00181    0.00007   -0.00328 
+FE1   3    0.706442    0.603377    0.730310    11.00000    0.01200    0.01112 = 
+         0.01256   -0.00134   -0.00130   -0.00357 
+S1    7    0.613078    0.902208    0.844008    11.00000    0.05504    0.01814 = 
+         0.02855   -0.00880   -0.01912   -0.00521 
+S2    7    0.312627    0.849633    0.746201    11.00000    0.01474    0.01398 = 
+         0.03935   -0.00192    0.00497   -0.00237 
+S3    7    0.553973    0.840496    0.480387    11.00000    0.05255    0.01257 = 
+         0.01534   -0.00115   -0.01162   -0.00083 
+S4    7    0.849970    0.893412    0.578562    11.00000    0.01798    0.01406 = 
+         0.06273    0.00023    0.00838   -0.00716 
+O1    5    0.737807    0.639300    0.890809    11.00000    0.05271    0.01853 = 
+         0.01850   -0.00455   -0.01268   -0.00223 
+O2    5    0.460714    0.590630    0.808537    11.00000    0.01302    0.01707 = 
+         0.05410    0.00473    0.00237   -0.00109 
+O3    5    0.660622    0.581746    0.566849    11.00000    0.06055    0.01475 = 
+         0.02608   -0.00245   -0.02475   -0.00297 
+O4    5    0.942020    0.628962    0.639643    11.00000    0.01812    0.01584 = 
+         0.04029   -0.00040    0.00528   -0.00522 
+N1    4    0.805384    0.389113    0.782898    11.00000    0.01544    0.01480 = 
+         0.01265   -0.00160   -0.00154   -0.00569 
+C1    1    0.724201    0.743572    1.048318    11.00000    0.03220    0.03601 = 
+         0.02005   -0.01049   -0.00475   -0.00610 
+AFIX 137 
+H1A   2    0.661806    0.685103    1.107957    11.00000   -1.50000 
+H1B   2    0.683294    0.835100    1.064132    11.00000   -1.50000 
+H1C   2    0.844318    0.708144    1.053474    11.00000   -1.50000 
+AFIX   0 
+C2    1    0.698366    0.747214    0.924458    11.00000    0.01787    0.02463 = 
+         0.01351   -0.00312   -0.00077   -0.00668 
+C3    1    0.164881    0.647929    0.864296    11.00000    0.01607    0.02359 = 
+         0.02567    0.00020    0.00030   -0.00597 
+AFIX 137 
+H3A   2    0.174587    0.591323    0.944679    11.00000   -1.50000 
+H3B   2    0.139684    0.598543    0.814285    11.00000   -1.50000 
+H3C   2    0.074066    0.730893    0.870410    11.00000   -1.50000 
+AFIX   0 
+C4    1    0.327994    0.683265    0.808315    11.00000    0.01797    0.01924 = 
+         0.01251   -0.00194   -0.00220   -0.00461 
+C5    1    0.597143    0.635785    0.370192    11.00000    0.02561    0.02328 = 
+         0.01558   -0.00554   -0.00405   -0.00779 
+AFIX 137 
+H5A   2    0.522405    0.576541    0.390767    11.00000   -1.50000 
+H5B   2    0.708922    0.588845    0.333331    11.00000   -1.50000 
+H5C   2    0.551136    0.718083    0.313464    11.00000   -1.50000 
+AFIX   0 
+C6    1    0.610921    0.672485    0.482378    11.00000    0.01274    0.01895 = 
+         0.01580   -0.00467    0.00182   -0.00618 
+C7    1    1.160672    0.725547    0.527680    11.00000    0.01486    0.02191 = 
+         0.02897   -0.00686    0.00023   -0.00894 
+AFIX 137 
+H7A   2    1.200283    0.652938    0.482667    11.00000   -1.50000 
+H7B   2    1.231310    0.706151    0.588840    11.00000   -1.50000 
+H7C   2    1.167360    0.811399    0.472523    11.00000   -1.50000 
+AFIX   0 
+C8    1    0.981343    0.734980    0.587506    11.00000    0.01724    0.01952 = 
+         0.01676   -0.00613   -0.00179   -0.00801 
+C9    1    0.722448    0.315438    0.874074    11.00000    0.02377    0.01914 = 
+         0.01897   -0.00344    0.00263   -0.00537 
+AFIX  43 
+H9A   2    0.621563    0.360746    0.918637    11.00000   -1.20000 
+AFIX   0 
+C10   1    0.778129    0.175905    0.905793    11.00000    0.03154    0.01710 = 
+         0.02549    0.00003    0.00627   -0.00902 
+AFIX  43 
+H10A  2    0.715922    0.126678    0.970355    11.00000   -1.20000 
+AFIX   0 
+C11   1    0.925058    0.109874    0.842180    11.00000    0.03251    0.01343 = 
+         0.03344   -0.00240   -0.00132   -0.00245 
+AFIX  43 
+H11A  2    0.965594    0.014286    0.861808    11.00000   -1.20000 
+AFIX   0 
+C12   1    1.012674    0.185052    0.749202    11.00000    0.02398    0.01885 = 
+         0.02320   -0.00363    0.00554    0.00137 
+AFIX  43 
+H12A  2    1.115266    0.142091    0.704666    11.00000   -1.20000 
+AFIX   0 
+C13   1    0.948658    0.323194    0.722311    11.00000    0.01676    0.01943 = 
+         0.01812    0.00013    0.00032   -0.00414 
+AFIX  43 
+H13A  2    1.008797    0.374190    0.657824    11.00000   -1.20000 
+  
+AFIX   0 
+HKLF 4 
+  
+REM  lhd413_a_a.res in P-1 
+REM R1 =  0.0192 for    3704 Fo > 4sig(Fo)  and  0.0216 for all    3948 data 
+REM    221 parameters refined using      0 restraints 
+  
+END 
+  
+WGHT      0.0131      0.4025 
+  
+REM Highest difference peak  0.671,  deepest hole -0.626,  1-sigma level  0.112 
+Q1    1   0.6750  0.8781  0.7021  11.00000  0.05    0.67 
+Q2    1   0.4942  0.8554  0.6311  11.00000  0.05    0.67 
+Q3    1   0.6210  0.8375  0.8957  11.00000  0.05    0.62 
+Q4    1   0.6452  0.8130  0.8831  11.00000  0.05    0.53 
+Q5    1   0.9611  0.9239  0.6258  11.00000  0.05    0.49 
+Q6    1   0.7206  0.7526  0.9723  11.00000  0.05    0.46 
+Q7    1   0.5747  0.8940  0.7796  11.00000  0.05    0.45 
+Q8    1   0.7132  0.7786  0.6707  11.00000  0.05    0.44 
+Q9    1   0.6923  0.8930  0.8043  11.00000  0.05    0.44 
+Q10   1   0.7778  0.8825  0.5575  11.00000  0.05    0.43 
+;
+_shelx_res_checksum              7037
+####################################################################### 
+# 
+# This file contains crystal structure data downloaded from the 
+# Cambridge Structural Database (CSD) hosted by the Cambridge 
+# Crystallographic Data Centre (CCDC).
+# 
+# Full information about CCDC data access policies and citation 
+# guidelines are available at http://www.ccdc.cam.ac.uk/access/V1 
+# 
+# Audit and citation data items may have been added by the CCDC. 
+# Please retain this information to preserve the provenance of 
+# this file and to allow appropriate attribution of the data. 
+# 
+#######################################################################
+
